@@ -5,19 +5,22 @@ namespace CurtainCall.Clap
 {
     /// <summary>
     /// 박수 조절값 저장 (PlayerPrefs).
-    ///  - "ClapThreshold"  : 박수로 인정하는 최소 소리 크기 (세기 0.1)
-    ///  - "ClapLoudPeak"   : 세기 1.0이 되는 소리 크기
+    ///  - "ClapThreshold"  : 박수로 인정하는 최소 소리 크기
+    ///  - "ClapSoftAverage" : 세기 0.1이 되는 박수 평균 크기
+    ///  - "ClapLoudAverage" : 세기 1.0이 되는 박수 평균 크기
     ///  - "ClapNoiseFloor" : 캘리브레이션 때 잰 주변 소음
-    ///  - "ClapMicName"    : 캘리브레이션 때 쓴 마이크 이름. 있으면 캘리브레이션을 마친 것
+    ///  - "ClapMicName"    : 캘리브레이션 때 쓴 마이크 이름
     ///  - "ClapSensitivity": 감도 배율 0.5~1.5. 기준값에 곱함. 클수록 덜 민감
     /// </summary>
     public static class ClapCalibrationStore
     {
         public const string ThresholdKey = "ClapThreshold";
-        public const string LoudPeakKey = "ClapLoudPeak";
+        public const string SoftAverageKey = "ClapSoftAverage";
+        public const string LoudAverageKey = "ClapLoudAverage";
         public const string NoiseFloorKey = "ClapNoiseFloor";
         public const string MicNameKey = "ClapMicName";
         public const string SensitivityKey = "ClapSensitivity";
+        const string OldLoudPeakKey = "ClapLoudPeak"; // 예전 버전 값. 지울 때만 사용
 
         public const float MinSensitivity = 0.5f;
         public const float MaxSensitivity = 1.5f;
@@ -26,10 +29,11 @@ namespace CurtainCall.Clap
         public static event Action Changed;
 
         /// <summary>기준값을 손으로든 캘리브레이션으로든 저장한 적이 있는지.</summary>
-        public static bool HasSaved => PlayerPrefs.HasKey(ThresholdKey) || PlayerPrefs.HasKey(LoudPeakKey);
+        public static bool HasSaved =>
+            PlayerPrefs.HasKey(ThresholdKey) || PlayerPrefs.HasKey(SoftAverageKey) || PlayerPrefs.HasKey(LoudAverageKey);
 
-        /// <summary>캘리브레이션을 끝까지 마친 적이 있는지.</summary>
-        public static bool HasCalibration => PlayerPrefs.HasKey(MicNameKey);
+        /// <summary>캘리브레이션을 끝까지 마친 적이 있는지. 박수 평균 크기 저장 전의 예전 캘리브레이션은 안 친 것으로 봄.</summary>
+        public static bool HasCalibration => PlayerPrefs.HasKey(MicNameKey) && PlayerPrefs.HasKey(LoudAverageKey);
 
         public static string SavedMicName => PlayerPrefs.GetString(MicNameKey, null);
 
@@ -53,21 +57,26 @@ namespace CurtainCall.Clap
         public static void LoadInto(ClapAnalyzerSettings settings)
         {
             if (PlayerPrefs.HasKey(ThresholdKey)) settings.threshold = PlayerPrefs.GetFloat(ThresholdKey);
-            if (PlayerPrefs.HasKey(LoudPeakKey)) settings.loudClapPeak = PlayerPrefs.GetFloat(LoudPeakKey);
+            if (PlayerPrefs.HasKey(SoftAverageKey)) settings.softClapAverage = PlayerPrefs.GetFloat(SoftAverageKey);
+            if (PlayerPrefs.HasKey(LoudAverageKey)) settings.loudClapAverage = PlayerPrefs.GetFloat(LoudAverageKey);
             settings.thresholdScale = Sensitivity;
         }
 
         public static void SaveThreshold(float value) => PlayerPrefs.SetFloat(ThresholdKey, value);
 
-        public static void SaveLoudPeak(float value) => PlayerPrefs.SetFloat(LoudPeakKey, value);
+        public static void SaveSoftAverage(float value) => PlayerPrefs.SetFloat(SoftAverageKey, value);
+
+        public static void SaveLoudAverage(float value) => PlayerPrefs.SetFloat(LoudAverageKey, value);
 
         /// <summary>캘리브레이션 결과 저장. 디스크에 바로 기록.</summary>
-        public static void SaveCalibration(float threshold, float loudPeak, float noiseFloor, string micName)
+        public static void SaveCalibration(float threshold, float softAverage, float loudAverage, float noiseFloor, string micName)
         {
             PlayerPrefs.SetFloat(ThresholdKey, threshold);
-            PlayerPrefs.SetFloat(LoudPeakKey, loudPeak);
+            PlayerPrefs.SetFloat(SoftAverageKey, softAverage);
+            PlayerPrefs.SetFloat(LoudAverageKey, loudAverage);
             PlayerPrefs.SetFloat(NoiseFloorKey, noiseFloor);
             PlayerPrefs.SetString(MicNameKey, micName ?? "");
+            PlayerPrefs.DeleteKey(OldLoudPeakKey);
             PlayerPrefs.Save();
             Changed?.Invoke();
         }
@@ -76,9 +85,11 @@ namespace CurtainCall.Clap
         public static void Clear()
         {
             PlayerPrefs.DeleteKey(ThresholdKey);
-            PlayerPrefs.DeleteKey(LoudPeakKey);
+            PlayerPrefs.DeleteKey(SoftAverageKey);
+            PlayerPrefs.DeleteKey(LoudAverageKey);
             PlayerPrefs.DeleteKey(NoiseFloorKey);
             PlayerPrefs.DeleteKey(MicNameKey);
+            PlayerPrefs.DeleteKey(OldLoudPeakKey);
         }
 
         // 플레이 시작마다 이전 플레이의 구독자 지우기

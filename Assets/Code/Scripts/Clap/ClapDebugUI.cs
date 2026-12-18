@@ -70,7 +70,7 @@ namespace CurtainCall.Clap
         {
             string text = report.Verdict switch
             {
-                ClapAnalyzer.Verdict.Clap => $"박수 인정   크기 {report.Peak:0.000}   길이 {report.LengthSeconds * 1000f:0}ms",
+                ClapAnalyzer.Verdict.Clap => $"박수 인정   크기 {report.Peak:0.000}   평균 크기 {report.Average:0.000}   길이 {report.LengthSeconds * 1000f:0}ms",
                 ClapAnalyzer.Verdict.TooLong => $"무시: 너무 김 (말소리?)   크기 {report.Peak:0.000}",
                 _ => $"무시: 직전 박수와 너무 가까움   크기 {report.Peak:0.000}",
             };
@@ -136,14 +136,14 @@ namespace CurtainCall.Clap
                 GUILayout.Label($"판단용 소리 {detector.CurrentLevel:0.000}   (최근 최대 {peakHold:0.000})   소음 {detector.NoiseFloor:0.000}");
                 DrawMeter(detector);
                 GUILayout.Label(
-                    $"Threshold {detector.Threshold:0.000} (노랑)   Loud {detector.LoudClapPeak:0.000} (보라)" +
+                    $"Threshold {detector.Threshold:0.000} (노랑)   평균 크기 작게 {detector.SoftClapAverage:0.000} / 크게 {detector.LoudClapAverage:0.000}" +
                     (ClapCalibrationStore.HasSaved ? "   [저장됨]" : ""));
 
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Threshold −")) detector.Threshold -= Step;
                 if (GUILayout.Button("Threshold +")) detector.Threshold += Step;
-                if (GUILayout.Button("Loud −")) detector.LoudClapPeak -= Step * 5f;
-                if (GUILayout.Button("Loud +")) detector.LoudClapPeak += Step * 5f;
+                if (GUILayout.Button("Loud −")) detector.LoudClapAverage /= 1.25f;
+                if (GUILayout.Button("Loud +")) detector.LoudClapAverage *= 1.25f;
                 GUILayout.EndHorizontal();
                 if (GUILayout.Button("저장값 초기화 (인스펙터 값으로)")) detector.ResetCalibration();
             }
@@ -184,7 +184,6 @@ namespace CurtainCall.Clap
             DrawMarker(bar, peakHold, Color.white);
             DrawMarker(bar, detector.NoiseFloor, Color.cyan);
             DrawMarker(bar, detector.ActiveThreshold, Color.yellow);
-            DrawMarker(bar, detector.LoudClapPeak, new Color(0.75f, 0.4f, 1f));
         }
 
         void DrawMarker(Rect bar, float value, Color color)

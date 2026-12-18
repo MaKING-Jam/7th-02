@@ -20,7 +20,8 @@ namespace CurtainCall.Clap
         bool running;
         float lastSampleTime;
         float inspectorThreshold;
-        float inspectorLoudPeak;
+        float inspectorSoftAverage;
+        float inspectorLoudAverage;
 
         public static MicClapDetector Instance { get; private set; }
 
@@ -35,16 +36,30 @@ namespace CurtainCall.Clap
             }
         }
 
-        /// <summary>세기 1.0이 되는 소리 크기. 바꾸면 PlayerPrefs "ClapLoudPeak"에 저장.</summary>
-        public float LoudClapPeak
+        /// <summary>세기 0.1이 되는 박수 평균 크기. 바꾸면 PlayerPrefs "ClapSoftAverage"에 저장.</summary>
+        public float SoftClapAverage
         {
-            get => settings.loudClapPeak;
+            get => settings.softClapAverage;
             set
             {
-                settings.loudClapPeak = Mathf.Clamp(value, 0.01f, 1f);
-                ClapCalibrationStore.SaveLoudPeak(settings.loudClapPeak);
+                settings.softClapAverage = Mathf.Clamp(value, 0.001f, 1f);
+                ClapCalibrationStore.SaveSoftAverage(settings.softClapAverage);
             }
         }
+
+        /// <summary>세기 1.0이 되는 박수 평균 크기. 바꾸면 PlayerPrefs "ClapLoudAverage"에 저장.</summary>
+        public float LoudClapAverage
+        {
+            get => settings.loudClapAverage;
+            set
+            {
+                settings.loudClapAverage = Mathf.Clamp(value, 0.001f, 1f);
+                ClapCalibrationStore.SaveLoudAverage(settings.loudClapAverage);
+            }
+        }
+
+        /// <summary>마지막으로 인정된 박수의 평균 크기. 디버그 화면용.</summary>
+        public float LastClapAverage => running ? analyzer.LastClapAverage : 0f;
 
         /// <summary>실제로 판단에 쓰는 기준값 (Threshold × 감도). 레벨 미터 표시용.</summary>
         public float ActiveThreshold => settings.ActiveThreshold;
@@ -68,7 +83,8 @@ namespace CurtainCall.Clap
         {
             ClapCalibrationStore.Clear();
             settings.threshold = inspectorThreshold;
-            settings.loudClapPeak = inspectorLoudPeak;
+            settings.softClapAverage = inspectorSoftAverage;
+            settings.loudClapAverage = inspectorLoudAverage;
         }
 
         void Awake()
@@ -82,7 +98,8 @@ namespace CurtainCall.Clap
             Instance = this;
             stream = new MicrophoneStream(RequestedSampleRate);
             inspectorThreshold = settings.threshold;
-            inspectorLoudPeak = settings.loudClapPeak;
+            inspectorSoftAverage = settings.softClapAverage;
+            inspectorLoudAverage = settings.loudClapAverage;
             ClapCalibrationStore.LoadInto(settings);
         }
 
@@ -159,8 +176,8 @@ namespace CurtainCall.Clap
 
             lastSampleTime = Time.unscaledTime;
             if (dropped > 0) analyzer.Skip(dropped);
-            if (analyzer.Process(stream.Buffer, offset, count, out float peak))
-                ClapInput.Raise(analyzer.PeakToStrength(peak));
+            if (analyzer.Process(stream.Buffer, offset, count, out _))
+                ClapInput.Raise(analyzer.AverageToStrength(analyzer.LastClapAverage));
         }
 
         bool IsDisconnected() =>

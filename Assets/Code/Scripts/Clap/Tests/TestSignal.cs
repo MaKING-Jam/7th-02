@@ -34,6 +34,14 @@ namespace CurtainCall.Clap.Tests
             return this;
         }
 
+        /// <summary>마이크 음량이 커서 소리가 잘리는 상황: limit보다 큰 값은 limit으로 자름.</summary>
+        public Signal Clip(float limit)
+        {
+            for (int i = 0; i < Data.Length; i++)
+                Data[i] = Math.Max(-limit, Math.Min(limit, Data[i]));
+            return this;
+        }
+
         /// <summary>말소리 흉내: 일정 시간 계속 이어지는 소리.</summary>
         public Signal Tone(double at, double seconds, float amplitude, double frequency = 180)
         {

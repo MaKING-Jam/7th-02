@@ -148,10 +148,10 @@ namespace CurtainCall.Clap
 
             if (page == Page.Measuring)
             {
-                int countedBefore = session.SoftPeaks.Count + session.LoudPeaks.Count;
+                int countedBefore = session.SoftClaps.Count + session.LoudClaps.Count;
                 if (dropped > 0) session.Skip(dropped);
                 session.Feed(stream.Buffer, offset, count);
-                if (session.SoftPeaks.Count + session.LoudPeaks.Count > countedBefore) meter?.Flash(); // 박수로 셌을 때만 번쩍
+                if (session.SoftClaps.Count + session.LoudClaps.Count > countedBefore) meter?.Flash(); // 박수로 셌을 때만 번쩍
                 RefreshMeasuring();
             }
         }
@@ -237,7 +237,7 @@ namespace CurtainCall.Clap
                 ClapAnalyzer.Verdict.TooLong => "무시: 너무 김",
                 _ => "무시: 직전 박수와 너무 가까움",
             };
-            Debug.Log($"[Clap] 캘리브레이션 {StepName(step)}: {verdict}, 크기 {report.Peak:0.000}, 길이 {report.LengthSeconds * 1000f:0}ms");
+            Debug.Log($"[Clap] 캘리브레이션 {StepName(step)}: {verdict}, 크기 {report.Peak:0.000}, 평균 크기 {report.Average:0.000}, 길이 {report.LengthSeconds * 1000f:0}ms");
         }
 
         static string StepName(CalibrationSession.Step step) => step switch
@@ -273,24 +273,22 @@ namespace CurtainCall.Clap
                     markerThreshold = session.CountingThreshold;
                     SetTexts($"작게 박수 {options.softClaps}번",
                              $"소리가 날 정도로만 작게 쳐 주세요. (남은 시간 {TimeLeft()}초)",
-                             ClapMarks(session.SoftPeaks.Count, options.softClaps));
+                             ClapMarks(session.SoftClaps.Count, options.softClaps));
                     break;
 
                 case CalibrationSession.Step.LoudClaps:
                     markerThreshold = session.CountingThreshold;
                     SetTexts($"크게 박수 {options.loudClaps}번",
                              $"힘껏 크게 쳐 주세요. (남은 시간 {TimeLeft()}초)",
-                             ClapMarks(session.LoudPeaks.Count, options.loudClaps));
+                             ClapMarks(session.LoudClaps.Count, options.loudClaps));
                     break;
 
                 case CalibrationSession.Step.Done:
                     markerThreshold = session.Result.Threshold;
                     if (!saved) SaveResult();
                     string doneBody = testClapText ?? "한 번 더 쳐 보세요. 박수 세기를 보여 드려요.";
-                    if (session.Result.MicTooLoud)
-                        doneBody += "\n마이크 음량이 커서 박수 세기 차이가 덜 날 수 있어요. Windows 마이크 볼륨을 낮추고 다시 맞춰 보세요.";
                     SetTexts("인식 완료", doneBody,
-                             $"작게 {session.SoftPeaks.Count} / {options.softClaps}  ·  크게 {session.LoudPeaks.Count} / {options.loudClaps}");
+                             $"작게 {session.SoftClaps.Count} / {options.softClaps}  ·  크게 {session.LoudClaps.Count} / {options.loudClaps}");
                     SetButtons("완료 (Enter)", () => FinishWith(micEnabled: true), "다시 하기", StartSession);
                     break;
 
@@ -333,9 +331,9 @@ namespace CurtainCall.Clap
         void SaveResult()
         {
             var r = session.Result;
-            ClapCalibrationStore.SaveCalibration(r.Threshold, r.LoudPeak, r.NoiseFloor, MicrophoneStream.DefaultDeviceName);
+            ClapCalibrationStore.SaveCalibration(r.Threshold, r.SoftAverage, r.LoudAverage, r.NoiseFloor, MicrophoneStream.DefaultDeviceName);
             saved = true;
-            Debug.Log($"[Clap] 캘리브레이션 저장: 기준값 {r.Threshold:0.000}, 세기 1.0 기준 {r.LoudPeak:0.000}, 평소 소음 {r.NoiseFloor:0.000}, 튀는 소음 {r.NoisePeak:0.000}, " +
+            Debug.Log($"[Clap] 캘리브레이션 저장: 기준값 {r.Threshold:0.000}, 평균 크기 작게 {r.SoftAverage:0.000} / 크게 {r.LoudAverage:0.000}, 평소 소음 {r.NoiseFloor:0.000}, 튀는 소음 {r.NoisePeak:0.000}, " +
                       $"작은 박수 {r.SoftMedian:0.000}, 큰 박수 {r.LoudMedian:0.000}");
         }
 

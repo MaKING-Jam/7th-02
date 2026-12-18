@@ -3,52 +3,54 @@ using System;
 namespace CurtainCall.Clap
 {
     /// <summary>
-    /// 마이크 소리를 받아 박수인지 판단하는 클래스. Unity 없이 테스트 가능.
-    /// 판단 전에 낮은 소리(lowCutHz 아래)를 걸러 냄. 말소리는 대부분 낮은 소리라 크게 줄고, 박수는 거의 그대로 남음.
-    /// 판단 기준 (약 3ms마다 소리 크기 확인):
-    ///  - 소리가 threshold보다 커지면 박수인지 지켜보기 시작
-    ///  - 80ms 안에 소리가 그 소리 최대 크기의 절반 아래로 줄고 20ms 그대로면 박수로 인정
-    ///  - 80ms 넘게 크게 이어지면 말소리로 보고 무시
-    ///  - 직전 박수 후 0.2초 안의 소리는 무시 (박수 한 번이 두 번 잡히는 것 방지)
-    /// 시간은 샘플 개수로 계산. 샘플을 몇 개씩 나눠 넣어도 결과 동일.
+    /// 마이크 소리로 박수 판단. Unity 없이 테스트 가능.
+    ///  - 낮은 소리(lowCutHz 아래)를 거른 뒤 판단. 말소리는 줄고 박수는 남음
+    ///  - threshold를 넘은 소리가 80ms 안에 끝나면 박수, 더 길면 말소리로 보고 무시
+    ///  - 직전 박수 후 0.2초 안의 소리는 무시
+    ///  - 세기는 박수 시작 후 20ms 동안의 평균 크기로 계산
     /// </summary>
     public sealed class ClapAnalyzer
     {
-        /// <summary>큰 소리 하나에 대한 판단 결과.</summary>
         public enum Verdict
         {
             Clap,     // 박수로 인정
-            TooLong,  // 너무 길게 이어져서 말소리로 보고 무시
+            TooLong,  // 너무 길어서 말소리로 보고 무시
             TooSoon,  // 직전 박수와 너무 가까워서 무시
         }
 
-        /// <summary>판단 결과와 그 소리의 크기, 길이. 디버그 화면용.</summary>
+        /// <summary>큰 소리 하나의 판단 결과. 디버그 화면용.</summary>
         public readonly struct Report
         {
             public readonly Verdict Verdict;
             public readonly float Peak;
+            public readonly float Average;
             public readonly float LengthSeconds;
 
-            public Report(Verdict verdict, float peak, float lengthSeconds)
+            public Report(Verdict verdict, float peak, float average, float lengthSeconds)
             {
                 Verdict = verdict;
                 Peak = peak;
+                Average = average;
                 LengthSeconds = lengthSeconds;
             }
         }
 
         const int BlockSize = 128; // 44.1kHz 기준 약 3ms
         const float NoiseFloorTimeConstant = 1f;
+        const float AverageWindowSeconds = 0.02f;
 
         readonly ClapAnalyzerSettings settings;
         readonly int sampleRate;
+        readonly int averageWindowBlocks;
 
         long clock;              // 지금까지 흐른 시간 (샘플 개수)
         int blockFill;
         float blockPeak;
+        float blockSquares;      // 지금 구간의 소리 제곱 합
+        double soundSquares;     // 지켜보는 소리의 처음 20ms 소리 제곱 합
 
         bool checkingSound;      // 큰 소리가 박수인지 지켜보는 중
-        bool wasQuiet = true;    // 직전에 조용했는지. 큰 소리가 이어지는 중에는 새 박수로 안 봄
+        bool wasQuiet = true;    // 직전에 조용했는지
         long soundStart;
         long quietSince = -1;
         float soundPeak;
@@ -66,25 +68,29 @@ namespace CurtainCall.Clap
             this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
             if (sampleRate <= 0) throw new ArgumentOutOfRangeException(nameof(sampleRate));
             this.sampleRate = sampleRate;
+            averageWindowBlocks = Math.Max(1, (int)Math.Round(AverageWindowSeconds * sampleRate / BlockSize));
         }
 
-        /// <summary>큰 소리 하나를 판단할 때마다 호출. 박수 인정, 무시 이유 확인용.</summary>
+        /// <summary>큰 소리 하나를 판단할 때마다 호출.</summary>
         public event Action<Report> SoundChecked;
 
         public int SampleRate => sampleRate;
 
-        /// <summary>방금 넣은 샘플 중 가장 큰 소리 크기 (낮은 소리 거른 뒤). 레벨 미터용.</summary>
+        /// <summary>방금 넣은 샘플 중 가장 큰 소리 (거른 뒤). 레벨 미터용.</summary>
         public float CurrentLevel { get; private set; }
 
-        /// <summary>방금 넣은 샘플 중 가장 큰 소리 크기 (거르기 전 원래 소리). 마이크 상태 확인용.</summary>
+        /// <summary>방금 넣은 샘플 중 가장 큰 소리 (거르기 전). 마이크 상태 확인용.</summary>
         public float RawLevel { get; private set; }
 
-        /// <summary>조용할 때의 평균 소리 크기(주변 소음). 캘리브레이션용.</summary>
+        /// <summary>조용할 때의 평균 소리 크기 (주변 소음).</summary>
         public float NoiseFloor { get; private set; }
+
+        /// <summary>마지막 박수의 평균 크기. 세기 계산용.</summary>
+        public float LastClapAverage { get; private set; }
 
         public bool Process(float[] samples) => Process(samples, 0, samples.Length, out _);
 
-        /// <summary>새 샘플 입력. 이번 입력 중 박수로 인정되면 true, peak는 그 박수의 최대 크기.</summary>
+        /// <summary>새 샘플 입력. 박수가 인정되면 true, peak는 그 박수의 최대 크기.</summary>
         public bool Process(float[] samples, int offset, int count, out float peak)
         {
             if (samples == null) throw new ArgumentNullException(nameof(samples));
@@ -106,17 +112,19 @@ namespace CurtainCall.Clap
                 float a = Math.Abs(Filter(samples[i]));
                 if (a > inputPeak) inputPeak = a;
                 if (a > blockPeak) blockPeak = a;
+                blockSquares += a * a;
                 clock++;
 
                 if (++blockFill < BlockSize) continue;
 
-                if (CheckBlock(blockPeak, clock, out float p))
+                if (CheckBlock(blockPeak, blockSquares, clock, out float p))
                 {
                     clap = true;
                     peak = p;
                 }
                 blockFill = 0;
                 blockPeak = 0f;
+                blockSquares = 0f;
             }
 
             if (count > 0)
@@ -134,6 +142,7 @@ namespace CurtainCall.Clap
             clock += sampleCount;
             blockFill = 0;
             blockPeak = 0f;
+            blockSquares = 0f;
             x1 = x2 = y1 = y2 = 0f; // 끊긴 소리가 필터에 남지 않게 비움
             if (checkingSound)
             {
@@ -147,6 +156,8 @@ namespace CurtainCall.Clap
             clock = 0;
             blockFill = 0;
             blockPeak = 0f;
+            blockSquares = 0f;
+            LastClapAverage = 0f;
             checkingSound = false;
             wasQuiet = true;
             quietSince = -1;
@@ -158,26 +169,28 @@ namespace CurtainCall.Clap
             x1 = x2 = y1 = y2 = 0f;
         }
 
-        /// <summary>가장 약한 박수(threshold 크기)의 세기.</summary>
+        /// <summary>가장 약한 박수의 세기.</summary>
         public const float MinStrength = 0.1f;
 
         /// <summary>
-        /// 박수 크기 → 세기(0.1~1.0) 변환. threshold면 0.1, loudClapPeak 이상이면 1.0.
-        /// 사람 귀처럼 비율(로그) 기준으로 계산. 그냥 비례로 나누면 약한 박수가 전부 0.1 근처로 몰림.
+        /// 평균 크기 → 세기(0.1~1.0). softClapAverage 이하면 0.1, loudClapAverage 이상이면 1.0.
+        /// 비율(로그) 기준이라 약한 박수가 0.1 근처로 몰리지 않음.
         /// </summary>
-        public float PeakToStrength(float peak)
+        public float AverageToStrength(float average)
         {
-            float lo = settings.ActiveThreshold;
-            float hi = settings.loudClapPeak;
+            float lo = settings.softClapAverage;
+            float hi = settings.loudClapAverage;
             if (hi <= lo || lo <= 0f) return 1f;
-            if (peak <= lo) return MinStrength;
-            if (peak >= hi) return 1f;
-            double t = Math.Log(peak / lo) / Math.Log(hi / lo);
+            if (average <= lo) return MinStrength;
+            if (average >= hi) return 1f;
+            double t = Math.Log(average / lo) / Math.Log(hi / lo);
             return MinStrength + (1f - MinStrength) * (float)t;
         }
 
-        /// <summary>약 3ms 구간 하나의 최대 크기로 판단 진행. 박수 인정 시 true.</summary>
-        bool CheckBlock(float level, long blockEnd, out float peak)
+        float SoundAverage() => (float)Math.Sqrt(soundSquares / (averageWindowBlocks * BlockSize));
+
+        /// <summary>약 3ms 구간 하나로 판단 진행. 박수 인정 시 true.</summary>
+        bool CheckBlock(float level, float squares, long blockEnd, out float peak)
         {
             peak = 0f;
             long blockStart = blockEnd - BlockSize;
@@ -199,29 +212,31 @@ namespace CurtainCall.Clap
                         checkingSound = true;
                         soundStart = blockStart;
                         soundPeak = level;
+                        soundSquares = squares;
                         quietSince = -1;
                     }
                     else
                     {
-                        if (wasQuiet) SoundChecked?.Invoke(new Report(Verdict.TooSoon, level, 0f));
-                        wasQuiet = false; // 이어지는 소리의 끝부분을 새 박수로 착각하지 않게 함
+                        if (wasQuiet) SoundChecked?.Invoke(new Report(Verdict.TooSoon, level, 0f, 0f));
+                        wasQuiet = false; // 이어지는 소리의 끝부분을 새 박수로 보지 않음
                     }
                 }
                 return false;
             }
 
             if (level > soundPeak) soundPeak = level;
+            if (blockStart - soundStart < averageWindowBlocks * BlockSize) soundSquares += squares;
 
-            // 소리가 끝났다고 보는 크기: 그 소리 최대 크기의 절반. 기준값이 낮아도 박수 울림(방 잔향)이 길게 잡히지 않게 함
+            // 소리 끝 기준: 그 소리 최대 크기의 절반. 방 울림이 길게 잡히지 않게 함
             float endLevel = Math.Max(quietLevel, soundPeak * settings.quietRatio);
             if (level >= endLevel)
             {
                 quietSince = -1;
                 if (blockEnd - soundStart > Samples(settings.maxClapLengthSeconds))
                 {
-                    checkingSound = false; // 너무 길게 이어짐 → 말소리로 보고 무시
+                    checkingSound = false;
                     wasQuiet = false;
-                    SoundChecked?.Invoke(new Report(Verdict.TooLong, soundPeak, Seconds(blockEnd - soundStart)));
+                    SoundChecked?.Invoke(new Report(Verdict.TooLong, soundPeak, SoundAverage(), Seconds(blockEnd - soundStart)));
                 }
                 return false;
             }
@@ -233,11 +248,12 @@ namespace CurtainCall.Clap
             wasQuiet = true;
             lastClapStart = soundStart;
             peak = soundPeak;
-            SoundChecked?.Invoke(new Report(Verdict.Clap, soundPeak, Seconds(quietSince - soundStart)));
+            LastClapAverage = SoundAverage();
+            SoundChecked?.Invoke(new Report(Verdict.Clap, soundPeak, LastClapAverage, Seconds(quietSince - soundStart)));
             return true;
         }
 
-        /// <summary>lowCutHz가 바뀌었으면 필터 계수 다시 계산 (플레이 중 인스펙터 조절 반영).</summary>
+        /// <summary>lowCutHz가 바뀌면 필터 다시 계산. 플레이 중 인스펙터 조절 반영.</summary>
         void UpdateFilter()
         {
             float hz = settings.lowCutHz;
@@ -246,7 +262,7 @@ namespace CurtainCall.Clap
             filterOn = hz > 0f && hz < sampleRate * 0.45f;
             if (!filterOn) return;
 
-            // 2차 버터워스 하이패스 (RBJ Audio EQ Cookbook 공식)
+            // 2차 버터워스 하이패스
             double w0 = 2.0 * Math.PI * hz / sampleRate;
             double cos = Math.Cos(w0);
             double alpha = Math.Sin(w0) / (2.0 * 0.7071067811865476);

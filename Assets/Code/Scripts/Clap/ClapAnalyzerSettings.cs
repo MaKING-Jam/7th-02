@@ -25,8 +25,12 @@ namespace CurtainCall.Clap
         [Tooltip("박수와 박수 사이 최소 간격(초). 박수 한 번이 두 번 잡히는 것 방지.")]
         [Range(0.05f, 0.5f)] public float minClapIntervalSeconds = 0.2f;
 
-        [Tooltip("이 크기 이상이면 박수 세기 1.0. 저장된 값(PlayerPrefs \"ClapLoudPeak\")이 있으면 그 값 사용.")]
-        [Range(0.05f, 1f)] public float loudClapPeak = 0.5f;
+        [Tooltip("박수 시작 후 20ms 평균 크기가 이 값 이하면 박수 세기 0.1. " +
+                 "저장된 값(PlayerPrefs \"ClapSoftAverage\")이 있으면 그 값 사용.")]
+        [Range(0.001f, 1f)] public float softClapAverage = 0.04f;
+
+        [Tooltip("박수 평균 크기가 이 값 이상이면 박수 세기 1.0. 저장된 값(PlayerPrefs \"ClapLoudAverage\")이 있으면 그 값 사용.")]
+        [Range(0.001f, 1f)] public float loudClapAverage = 0.13f;
 
         /// <summary>감도 배율. 실제 기준값 = threshold × 이 값. 클수록 덜 민감. 저장된 감도에서 채워짐.</summary>
         [NonSerialized] public float thresholdScale = 1f;
