@@ -20,7 +20,7 @@ namespace CurtainCall.Clap
     /// </summary>
     public static class ClapCalibration
     {
-        public const string SceneName = "Calibration";
+        public const string SceneName = "ceb-Calibration";
 
         static Action<bool> onFinished;
 

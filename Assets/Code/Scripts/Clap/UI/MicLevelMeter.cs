@@ -5,6 +5,7 @@ namespace CurtainCall.Clap
 {
     /// <summary>
     /// 마이크 소리 크기 막대. 소음 위치(파랑 선)와 박수 기준값 위치(노랑 선) 표시.
+    /// 노랑 선을 넘으면 주황색, 박수로 인정되면 잠깐 하얗게 번쩍임.
     /// 눈금은 데시벨 기준(왼쪽 끝 −60dB, 오른쪽 끝 최대)이라 작은 소음도 보임.
     /// Read From Detector가 켜져 있으면 MicClapDetector 값을 알아서 읽음 (일시정지 메뉴용).
     /// 꺼져 있으면 <see cref="Show"/>로 값을 직접 넣음 (캘리브레이션 화면용).
@@ -28,6 +29,12 @@ namespace CurtainCall.Clap
         [SerializeField] Color normalColor = new Color(0.3f, 0.85f, 0.4f);
         [SerializeField] Color overThresholdColor = new Color(1f, 0.35f, 0.25f);
 
+        [Tooltip("박수로 인정됐을 때 잠깐 바뀌는 색. 주황색(노란 선 넘음)과 구분용.")]
+        [SerializeField] Color clapFlashColor = Color.white;
+        [SerializeField] float clapFlashSeconds = 0.15f;
+
+        float flashUntil = -1f;
+
         float level, noiseFloor, threshold;
         float shown;
 
@@ -46,6 +53,19 @@ namespace CurtainCall.Clap
         }
 
         /// <summary>소리 크기(0~1) → 막대 위치(0~1). 데시벨 눈금.</summary>
+        /// <summary>박수로 인정됐을 때 막대를 잠깐 번쩍이게 함.</summary>
+        public void Flash() => flashUntil = Time.unscaledTime + clapFlashSeconds;
+
+        // Read From Detector 모드에서는 게임 박수 신호에 맞춰 번쩍임
+        void OnEnable() => ClapInput.OnClap += HandleClap;
+
+        void OnDisable() => ClapInput.OnClap -= HandleClap;
+
+        void HandleClap(float strength)
+        {
+            if (readFromDetector) Flash();
+        }
+
         public static float ToPosition(float value, float minDb)
         {
             if (value <= 0f) return 0f;
@@ -62,7 +82,9 @@ namespace CurtainCall.Clap
 
             if (fill != null) fill.anchorMax = new Vector2(shown, fill.anchorMax.y);
             if (fillGraphic != null)
-                fillGraphic.color = threshold > 0f && level >= threshold ? overThresholdColor : normalColor;
+                fillGraphic.color = Time.unscaledTime < flashUntil ? clapFlashColor
+                                  : threshold > 0f && level >= threshold ? overThresholdColor
+                                  : normalColor;
             PlaceMarker(noiseMarker, noiseFloor);
             PlaceMarker(thresholdMarker, threshold);
         }

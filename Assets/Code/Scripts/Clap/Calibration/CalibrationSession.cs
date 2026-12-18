@@ -8,17 +8,25 @@ namespace CurtainCall.Clap
     {
         public readonly float Threshold;
         public readonly float LoudPeak;
-        public readonly float NoiseFloor;
+        public readonly float NoiseFloor;      // 평소 소음 크기
+        public readonly float NoisePeak;       // 가끔 튀는 소음 크기 (키보드, 컵, 말소리 끝 등)
         public readonly float SoftMedian;
         public readonly float LoudMedian;
         public readonly bool RangeTooNarrow;   // 작은 박수와 큰 박수 차이가 너무 작음
 
-        public CalibrationResult(float threshold, float loudPeak, float noiseFloor,
+        /// <summary>
+        /// 마이크 음량이 너무 커서 소리가 잘리는지. 작은 박수가 0.5 이상이거나 큰 박수가 최대(1.0) 이상이면 true.
+        /// 이러면 세게 쳐도 더 커지지 않아 박수 세기 차이가 덜 남.
+        /// </summary>
+        public bool MicTooLoud => SoftMedian >= CalibrationSession.HotSoftLevel || LoudMedian >= CalibrationSession.HotLoudLevel;
+
+        public CalibrationResult(float threshold, float loudPeak, float noiseFloor, float noisePeak,
                                  float softMedian, float loudMedian, bool rangeTooNarrow)
         {
             Threshold = threshold;
             LoudPeak = loudPeak;
             NoiseFloor = noiseFloor;
+            NoisePeak = noisePeak;
             SoftMedian = softMedian;
             LoudMedian = loudMedian;
             RangeTooNarrow = rangeTooNarrow;
@@ -38,6 +46,7 @@ namespace CurtainCall.Clap
     /// <summary>
     /// 캘리브레이션 진행: 소음 재기 → 작은 박수 → 큰 박수 → 결과 계산.
     /// 박수 세기는 기존 박수 판단(ClapAnalyzer)에 임시 기준값만 넣어 재사용. 짧은 소리 규칙, 0.2초 간격 규칙 그대로.
+    /// 임시 기준값은 평소 소음과 튀는 소음 둘 다보다 위로 잡음. 키보드, 컵 소리 같은 짧은 잡음이 박수로 세어지지 않게 함.
     /// 시간은 샘플 개수로 계산. 샘플을 몇 개씩 나눠 넣어도 결과 동일. Unity 없이 테스트 가능.
     /// </summary>
     public sealed class CalibrationSession
@@ -54,12 +63,15 @@ namespace CurtainCall.Clap
         }
 
         public const float MinThreshold = 0.02f;
-        const float SoftMargin = 0.7f;          // 기준값 = 작은 박수 × 0.7. 조금 더 작은 박수도 인식되게 여유
-        const float NoiseMarginForThreshold = 2f;
-        const float NoiseMarginForCounting = 3f;
+        const float SoftMargin = 0.7f;          // 기준값 = 가장 작은 작은 박수 × 0.7. 조금 더 작은 박수도 인식되게 여유
+        internal const float HotSoftLevel = 0.5f;       // 작은 박수가 이보다 크면 마이크 음량이 큼
+        internal const float HotLoudLevel = 1f;       // 큰 박수가 이보다 크면 소리가 잘리는 중
+        const float NoiseFloorMargin = 2f;      // 기준값은 평소 소음의 2배 이상
+        const float NoisePeakMargin = 1.5f;     // 기준값은 튀는 소음의 1.5배 이상
+        const float CountingNoiseMargin = 3f;   // 박수 셀 때는 평소 소음의 3배 이상
         const float MinRangeRatio = 1.3f;       // 큰 박수가 작은 박수의 1.3배는 돼야 함
-        const float TooNoisyLevel = 0.9f;       // 소음 × 3이 이 값을 넘으면 박수를 구분할 수 없음
-        const float HighNoiseLevel = 0.1f;
+        const float TooNoisyLevel = 0.9f;       // 박수 세는 기준이 이 값을 넘으면 박수를 구분할 수 없음
+        const float HighNoiseLevel = 0.3f;
 
         readonly ClapAnalyzerSettings source;
         readonly CalibrationOptions options;
@@ -68,6 +80,7 @@ namespace CurtainCall.Clap
         readonly List<float> softPeaks = new List<float>();
         readonly List<float> loudPeaks = new List<float>();
 
+        ClapAnalyzerSettings countingSettings;
         ClapAnalyzer clapCounter;   // 박수 단계용 (임시 기준값)
         ClapAnalyzer tester;        // 끝난 뒤 시험용 (새 기준값)
         long clock;
@@ -85,6 +98,9 @@ namespace CurtainCall.Clap
         /// <summary>끝난 뒤 박수를 쳐 보면 호출. 인자는 새 기준값으로 계산한 세기 0.1~1.</summary>
         public event Action<float> TestClapHeard;
 
+        /// <summary>박수 단계에서 큰 소리 하나를 판단할 때마다 호출. 현장 확인용 기록.</summary>
+        public event Action<Step, ClapAnalyzer.Report> SoundChecked;
+
         public Step CurrentStep { get; private set; } = Step.Noise;
 
         /// <summary>시간 초과가 난 단계 (SoftClaps 또는 LoudClaps).</summary>
@@ -92,10 +108,14 @@ namespace CurtainCall.Clap
 
         public CalibrationOptions Options => options;
 
+        /// <summary>평소 소음 크기.</summary>
         public float NoiseFloor { get; private set; }
 
-        /// <summary>박수를 셀 때 쓰는 임시 기준값.</summary>
-        public float CountingThreshold { get; private set; }
+        /// <summary>가끔 튀는 소음 크기.</summary>
+        public float NoisePeak { get; private set; }
+
+        /// <summary>박수를 셀 때 쓰는 임시 기준값. 큰 박수 단계에서는 작은 박수 크기까지 올라감.</summary>
+        public float CountingThreshold => countingSettings?.threshold ?? 0f;
 
         public IReadOnlyList<float> SoftPeaks => softPeaks;
 
@@ -103,31 +123,34 @@ namespace CurtainCall.Clap
 
         public CalibrationResult Result { get; private set; }
 
-        /// <summary>지금 소리 크기. 레벨 미터용.</summary>
+        /// <summary>마지막으로 넣은 소리 중 가장 큰 크기. 레벨 미터용.</summary>
         public float CurrentLevel { get; private set; }
 
         /// <summary>지금 단계에서 흐른 시간(초).</summary>
         public float StepElapsed => (float)(clock - stepStart) / sampleRate;
 
-        /// <summary>소음이 꽤 큰지. 시간 초과 안내 문구를 고를 때 사용.</summary>
-        public bool NoiseIsHigh => NoiseFloor >= HighNoiseLevel;
+        /// <summary>주변 소음이 꽤 큰지. 시간 초과 안내 문구를 고를 때 사용.</summary>
+        public bool NoiseIsHigh => CountingThreshold >= HighNoiseLevel;
 
         public void Feed(float[] samples, int offset, int count)
         {
             if (samples == null) throw new ArgumentNullException(nameof(samples));
             if (offset < 0 || count < 0 || offset + count > samples.Length)
                 throw new ArgumentOutOfRangeException(nameof(count));
+            if (count == 0) return;
 
             // 약 3ms씩 잘라 처리. 자르는 위치가 시간 기준이라 나눠 넣는 크기와 상관없이 결과 동일
+            float loudest = 0f;
             int end = offset + count;
             while (offset < end)
             {
                 int slice = Math.Min(end - offset, NoiseMeter.BlockSize - (int)(clock % NoiseMeter.BlockSize));
-                FeedSlice(samples, offset, slice);
+                loudest = Math.Max(loudest, FeedSlice(samples, offset, slice));
                 offset += slice;
                 clock += slice;
                 CheckStepTime();
             }
+            CurrentLevel = loudest;
         }
 
         /// <summary>못 읽고 건너뛴 샘플만큼 시간만 진행.</summary>
@@ -148,26 +171,27 @@ namespace CurtainCall.Clap
             Finish();
         }
 
-        void FeedSlice(float[] samples, int offset, int count)
+        /// <summary>조각 하나 처리. 그 조각의 소리 크기를 돌려줌.</summary>
+        float FeedSlice(float[] samples, int offset, int count)
         {
             switch (CurrentStep)
             {
                 case Step.Noise:
                     noiseMeter.Feed(samples, offset, count);
-                    CurrentLevel = noiseMeter.CurrentLevel;
-                    break;
+                    return noiseMeter.CurrentLevel;
 
                 case Step.SoftClaps:
                 case Step.LoudClaps:
                     if (clapCounter.Process(samples, offset, count, out float peak)) CountClap(peak);
-                    CurrentLevel = clapCounter.CurrentLevel;
-                    break;
+                    return clapCounter.CurrentLevel;
 
                 case Step.Done:
                     if (tester.Process(samples, offset, count, out float testPeak))
                         TestClapHeard?.Invoke(tester.PeakToStrength(testPeak));
-                    CurrentLevel = tester.CurrentLevel;
-                    break;
+                    return tester.CurrentLevel;
+
+                default:
+                    return 0f;
             }
         }
 
@@ -192,17 +216,19 @@ namespace CurtainCall.Clap
         void FinishNoise()
         {
             NoiseFloor = noiseMeter.NoiseFloor;
-            if (NoiseFloor * NoiseMarginForCounting >= TooNoisyLevel)
+            NoisePeak = noiseMeter.NoisePeak;
+
+            countingSettings = source.Clone();
+            countingSettings.threshold = NoiseLimit(NoiseFloor, NoisePeak, CountingNoiseMargin);
+            countingSettings.thresholdScale = 1f;
+            if (countingSettings.threshold >= TooNoisyLevel)
             {
                 CurrentStep = Step.TooNoisy;
                 return;
             }
 
-            CountingThreshold = Math.Max(NoiseFloor * NoiseMarginForCounting, MinThreshold);
-            var counting = source.Clone();
-            counting.threshold = CountingThreshold;
-            counting.thresholdScale = 1f;
-            clapCounter = new ClapAnalyzer(counting, sampleRate);
+            clapCounter = new ClapAnalyzer(countingSettings, sampleRate);
+            clapCounter.SoundChecked += report => SoundChecked?.Invoke(CurrentStep, report);
             BeginStep(Step.SoftClaps);
         }
 
@@ -211,14 +237,18 @@ namespace CurtainCall.Clap
             if (CurrentStep == Step.SoftClaps)
             {
                 softPeaks.Add(peak);
-                if (softPeaks.Count >= options.softClaps) BeginStep(Step.LoudClaps);
+                if (softPeaks.Count < options.softClaps) return;
+
+                // 큰 박수 단계에서는 작은 박수보다 큰 소리만 셈. 잡음이나 작은 박수가 큰 박수로 세어지지 않게 함
+                countingSettings.threshold = Math.Max(countingSettings.threshold, Median(softPeaks));
+                BeginStep(Step.LoudClaps);
                 return;
             }
 
             loudPeaks.Add(peak);
             if (loudPeaks.Count < options.loudClaps) return;
 
-            Result = Compute(NoiseFloor, softPeaks, loudPeaks);
+            Result = Compute(NoiseFloor, NoisePeak, softPeaks, loudPeaks);
             if (Result.RangeTooNarrow) CurrentStep = Step.RangeTooNarrow;
             else Finish();
         }
@@ -240,27 +270,48 @@ namespace CurtainCall.Clap
         }
 
         /// <summary>
+        /// 잡음보다 확실히 큰 크기: 평소 소음 × floorMargin, 튀는 소음 × 1.5, 0.02 중 가장 큰 값.
+        /// 박수 셀 때는 floorMargin 3, 최종 기준값은 2 사용.
+        /// </summary>
+        static float NoiseLimit(float noiseFloor, float noisePeak, float floorMargin) =>
+            Math.Max(Math.Max(noiseFloor * floorMargin, noisePeak * NoisePeakMargin), MinThreshold);
+
+        /// <summary>
         /// 결과 계산.
-        ///  - 기준값 = 작은 박수 중간값 × 0.7 (최소: 소음 × 2, 0.02)
+        ///  - 기준값 = 가장 작은 작은 박수 × 0.7 (최소: 평소 소음 × 2, 튀는 소음 × 1.5, 0.02)
+        ///    작은 박수는 들쭉날쭉하기 쉬워서, 가장 작게 친 박수도 인식되게 맞춤.
+        ///    잡음은 박수 셀 때 이미 걸러져서 가장 작은 값을 써도 안전.
         ///  - 세기 1.0 기준 = 큰 박수 중간값 (최소: 기준값 × 1.5, 최대 1)
         ///  - 큰 박수가 작은 박수의 1.3배보다 작으면 크기 차이가 작다고 표시
         /// </summary>
-        public static CalibrationResult Compute(float noiseFloor, IReadOnlyList<float> softPeaks, IReadOnlyList<float> loudPeaks)
+        public static CalibrationResult Compute(float noiseFloor, float noisePeak,
+                                                IReadOnlyList<float> softPeaks, IReadOnlyList<float> loudPeaks)
         {
             float soft = Median(softPeaks);
+            float softest = NoiseMeter.PercentileOf(softPeaks, 0f);
             float loud = Median(loudPeaks);
-            float threshold = Math.Max(soft * SoftMargin, Math.Max(noiseFloor * NoiseMarginForThreshold, MinThreshold));
+            float threshold = Math.Max(softest * SoftMargin, NoiseLimit(noiseFloor, noisePeak, NoiseFloorMargin));
             threshold = Math.Min(threshold, 1f);
             float loudPeak = Math.Min(Math.Max(loud, threshold * 1.5f), 1f);
             bool narrow = loud < soft * MinRangeRatio;
-            return new CalibrationResult(threshold, loudPeak, noiseFloor, soft, loud, narrow);
+            return new CalibrationResult(threshold, loudPeak, noiseFloor, noisePeak, soft, loud, narrow);
         }
 
         /// <summary>크기 차이가 작을 때 대신 쓰는 결과. 세기 1.0 기준을 작은 박수 × 2로 잡음.</summary>
         public static CalibrationResult WithWideRange(CalibrationResult r)
         {
             float loudPeak = Math.Min(Math.Max(r.SoftMedian * 2f, r.Threshold * 1.5f), 1f);
-            return new CalibrationResult(r.Threshold, loudPeak, r.NoiseFloor, r.SoftMedian, r.LoudMedian, false);
+            return new CalibrationResult(r.Threshold, loudPeak, r.NoiseFloor, r.NoisePeak, r.SoftMedian, r.LoudMedian, false);
+        }
+
+        /// <summary>
+        /// "그대로 하기" 전 1초 확인용. 저장할 때보다 시끄러워졌는지.
+        /// 평소 소음이 저장값의 2배를 넘거나, 튀는 소음이 지금 기준값에 닿을 만큼 크면 true.
+        /// </summary>
+        public static bool IsNoisierThanSaved(float noiseFloor, float noisePeak, float savedNoiseFloor, float threshold)
+        {
+            if (noiseFloor > Math.Max(savedNoiseFloor * NoiseFloorMargin, MinThreshold)) return true;
+            return threshold > 0f && noisePeak * NoisePeakMargin > threshold;
         }
 
         public static float Median(IReadOnlyList<float> values) => NoiseMeter.PercentileOf(values, 0.5f);

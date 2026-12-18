@@ -35,6 +35,9 @@ namespace CurtainCall.Clap
 
         public static float SavedNoiseFloor => PlayerPrefs.GetFloat(NoiseFloorKey, 0f);
 
+        /// <summary>저장된 박수 기준값 (감도 배율 적용 전). 저장값이 없으면 0.</summary>
+        public static float SavedThreshold => PlayerPrefs.GetFloat(ThresholdKey, 0f);
+
         /// <summary>감도 배율. 저장값이 없으면 1.</summary>
         public static float Sensitivity
         {

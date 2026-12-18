@@ -140,12 +140,95 @@ namespace CurtainCall.Clap.Tests
             Assert.AreEqual(reference.NoiseFloor, session.NoiseFloor, 1e-6f);
         }
 
+        // ---------- 시끄러운 곳 ----------
+
+        /// <summary>0.2초마다 짧게 튀는 잡음(키보드 소리 흉내)을 깐 소리.</summary>
+        static Signal WithClicks(Signal signal, double seconds, float clickAmplitude)
+        {
+            for (double t = 0.15; t < seconds; t += 0.2)
+                signal.Clap(t, clickAmplitude, decaySeconds: 0.002);
+            return signal;
+        }
+
+        [Test]
+        public void FrequentClicks_AreNotCountedAsClaps()
+        {
+            var signal = WithClicks(new Signal(7.0), 7.0, 0.08f)
+                .Clap(3.5, 0.25f).Clap(4.0, 0.25f).Clap(4.5, 0.25f)
+                .Clap(5.0, 0.7f).Clap(5.5, 0.7f).Clap(6.0, 0.7f);
+            var session = NewSession();
+            Feed(session, signal.Data);
+
+            Assert.AreEqual((int)Step.Done, (int)session.CurrentStep);
+            foreach (float peak in session.SoftPeaks)
+                Assert.That(peak, Is.GreaterThan(0.2), "잡음이 작은 박수로 세어짐");
+            Assert.That(session.NoisePeak, Is.GreaterThan(0.05));
+            Assert.That(session.Result.Threshold, Is.GreaterThan(0.08 * 1.4)); // 튀는 잡음보다 확실히 위
+        }
+
+        [Test]
+        public void LoudStep_IgnoresSoftClap()
+        {
+            var signal = new Signal(7.5)
+                .Clap(3.5, 0.15f).Clap(4.0, 0.15f).Clap(4.5, 0.15f)
+                .Clap(5.0, 0.12f)                                   // 큰 박수 단계의 작은 소리
+                .Clap(5.5, 0.6f).Clap(6.0, 0.6f).Clap(6.5, 0.6f);
+            var session = NewSession();
+            Feed(session, signal.Data);
+
+            Assert.AreEqual((int)Step.Done, (int)session.CurrentStep);
+            foreach (float peak in session.LoudPeaks)
+                Assert.That(peak, Is.GreaterThan(0.5));
+        }
+
+        [Test]
+        public void CurrentLevel_IsLoudestInLastFeed()
+        {
+            var session = NewSession();
+            var data = new Signal(0.2).Clap(0.05, 0.6f).Data;   // 앞쪽에 박수, 뒤쪽은 조용
+            session.Feed(data, 0, data.Length);
+
+            Assert.That(session.CurrentLevel, Is.GreaterThan(0.5));
+        }
+
+        [Test]
+        public void NoisierThanSaved_DetectsLouderRoomOrSpikes()
+        {
+            Assert.IsFalse(CalibrationSession.IsNoisierThanSaved(0.01f, 0.02f, 0.01f, 0.1f));  // 그대로
+            Assert.IsTrue(CalibrationSession.IsNoisierThanSaved(0.05f, 0.06f, 0.01f, 0.1f));   // 평소 소음 5배
+            Assert.IsTrue(CalibrationSession.IsNoisierThanSaved(0.01f, 0.08f, 0.01f, 0.1f));   // 튀는 소음이 기준값 근처
+        }
+
         // ---------- 결과 계산 ----------
+
+        [Test]
+        public void Compute_UnevenSoftClaps_UsesSoftest()
+        {
+            // 실제 기록: 작은 박수 0.751, 0.303, 0.833 → 가장 작은 0.303도 인식되게
+            var r = CalibrationSession.Compute(0.005f, 0.005f, new[] { 0.751f, 0.303f, 0.833f }, new[] { 1.221f, 1.384f, 1.674f });
+            AssertNear(0.303f * 0.7f, r.Threshold, 1e-4f);
+            AssertNear(1f, r.LoudPeak, 1e-4f);
+            Assert.IsTrue(r.MicTooLoud);
+        }
+
+        [Test]
+        public void Compute_NormalLevels_MicNotTooLoud()
+        {
+            var r = CalibrationSession.Compute(0.01f, 0.02f, new[] { 0.1f, 0.12f, 0.1f }, new[] { 0.5f, 0.6f, 0.5f });
+            Assert.IsFalse(r.MicTooLoud);
+        }
+
+        [Test]
+        public void Compute_ThresholdAboveNoiseSpikes()
+        {
+            var r = CalibrationSession.Compute(0.01f, 0.1f, new[] { 0.1f, 0.1f, 0.1f }, new[] { 0.5f, 0.5f, 0.5f });
+            AssertNear(0.15f, r.Threshold, 1e-4f); // 튀는 소음 × 1.5
+        }
 
         [Test]
         public void Compute_ThresholdIsSoftClapTimes07()
         {
-            var r = CalibrationSession.Compute(0.01f, new[] { 0.1f, 0.1f, 0.1f }, new[] { 0.5f, 0.5f, 0.5f });
+            var r = CalibrationSession.Compute(0.01f, 0f, new[] { 0.1f, 0.1f, 0.1f }, new[] { 0.5f, 0.5f, 0.5f });
             AssertNear(0.07f, r.Threshold, 1e-4f);
             AssertNear(0.5f, r.LoudPeak, 1e-4f);
             Assert.IsFalse(r.RangeTooNarrow);
@@ -154,14 +237,14 @@ namespace CurtainCall.Clap.Tests
         [Test]
         public void Compute_ThresholdAtLeastTwiceNoise()
         {
-            var r = CalibrationSession.Compute(0.08f, new[] { 0.1f, 0.1f, 0.1f }, new[] { 0.5f, 0.5f, 0.5f });
+            var r = CalibrationSession.Compute(0.08f, 0f, new[] { 0.1f, 0.1f, 0.1f }, new[] { 0.5f, 0.5f, 0.5f });
             AssertNear(0.16f, r.Threshold, 1e-4f);
         }
 
         [Test]
         public void Compute_ThresholdNeverBelowMinimum()
         {
-            var r = CalibrationSession.Compute(0f, new[] { 0.01f, 0.01f, 0.01f }, new[] { 0.05f, 0.05f, 0.05f });
+            var r = CalibrationSession.Compute(0f, 0f, new[] { 0.01f, 0.01f, 0.01f }, new[] { 0.05f, 0.05f, 0.05f });
             AssertNear(CalibrationSession.MinThreshold, r.Threshold, 1e-4f);
             Assert.That(r.LoudPeak, Is.GreaterThanOrEqualTo(r.Threshold * 1.5f - 1e-4f));
         }
@@ -169,7 +252,7 @@ namespace CurtainCall.Clap.Tests
         [Test]
         public void Compute_UsesMedian()
         {
-            var r = CalibrationSession.Compute(0.01f, new[] { 0.1f, 0.9f, 0.1f }, new[] { 0.5f, 0.5f, 0.05f });
+            var r = CalibrationSession.Compute(0.01f, 0f, new[] { 0.1f, 0.9f, 0.1f }, new[] { 0.5f, 0.5f, 0.05f });
             AssertNear(0.07f, r.Threshold, 1e-4f);
             AssertNear(0.5f, r.LoudPeak, 1e-4f);
         }
