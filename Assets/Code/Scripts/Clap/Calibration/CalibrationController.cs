@@ -235,9 +235,11 @@ namespace CurtainCall.Clap
             {
                 ClapAnalyzer.Verdict.Clap => "박수로 셈",
                 ClapAnalyzer.Verdict.TooLong => "무시: 너무 김",
+                ClapAnalyzer.Verdict.Echo => "무시: 직전 박수의 울림",
                 _ => "무시: 직전 박수와 너무 가까움",
             };
-            Debug.Log($"[Clap] 캘리브레이션 {StepName(step)}: {verdict}, 크기 {report.Peak:0.000}, 평균 크기 {report.Average:0.000}, 길이 {report.LengthSeconds * 1000f:0}ms");
+            string gap = report.GapSeconds < 1f ? $", 간격 {report.GapSeconds * 1000f:0}ms" : "";
+            Debug.Log($"[Clap] 캘리브레이션 {StepName(step)}: {verdict}, 크기 {report.Peak:0.000}, 평균 크기 {report.Average:0.000}, 길이 {report.LengthSeconds * 1000f:0}ms{gap}");
         }
 
         static string StepName(CalibrationSession.Step step) => step switch

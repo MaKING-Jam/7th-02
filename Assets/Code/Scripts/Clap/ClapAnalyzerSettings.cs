@@ -22,8 +22,14 @@ namespace CurtainCall.Clap
         [Tooltip("소리가 줄어든 뒤 이 시간(초)만큼 조용해야 박수로 인정.")]
         [Range(0f, 0.05f)] public float quietConfirmSeconds = 0.02f;
 
-        [Tooltip("박수와 박수 사이 최소 간격(초). 박수 한 번이 두 번 잡히는 것 방지.")]
-        [Range(0.05f, 0.5f)] public float minClapIntervalSeconds = 0.2f;
+        [Tooltip("박수와 박수 사이 최소 간격(초). 이보다 가까운 소리는 무시.")]
+        [Range(0.05f, 0.5f)] public float minClapGapSeconds = 0.1f;
+
+        [Tooltip("직전 박수 후 이 시간(초) 안의 소리는 울림인지 확인. 직전 박수 크기 × echoRatio보다 작으면 무시.")]
+        [Range(0.1f, 0.5f)] public float echoGuardSeconds = 0.25f;
+
+        [Tooltip("울림 판단 기준. 0.5면 직전 박수 크기의 절반보다 작은 소리를 울림으로 봄.")]
+        [Range(0f, 1f)] public float echoRatio = 0.5f;
 
         [Tooltip("박수 시작 후 20ms 평균 크기가 이 값 이하면 박수 세기 0.1. " +
                  "저장된 값(PlayerPrefs \"ClapSoftAverage\")이 있으면 그 값 사용.")]

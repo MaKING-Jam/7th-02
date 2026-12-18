@@ -6,7 +6,9 @@ namespace CurtainCall.Clap
     /// 마이크 소리로 박수 판단. Unity 없이 테스트 가능.
     ///  - 낮은 소리(lowCutHz 아래)를 거른 뒤 판단. 말소리는 줄고 박수는 남음
     ///  - threshold를 넘은 소리가 80ms 안에 끝나면 박수, 더 길면 말소리로 보고 무시
-    ///  - 직전 박수 후 0.2초 안의 소리는 무시
+    ///  - 직전 박수 후 0.1초 안의 소리는 무시
+    ///  - 0.25초 안의 소리는 직전 박수 절반보다 작으면 울림으로 보고 무시. 연타는 세기가 비슷해서 인정
+    ///  - 박수 울림이 남아 있어도 소리가 다시 2배 넘게 커지면 새 박수로 봄 (연타)
     ///  - 세기는 박수 시작 후 20ms 동안의 평균 크기로 계산
     /// </summary>
     public sealed class ClapAnalyzer
@@ -16,6 +18,7 @@ namespace CurtainCall.Clap
             Clap,     // 박수로 인정
             TooLong,  // 너무 길어서 말소리로 보고 무시
             TooSoon,  // 직전 박수와 너무 가까워서 무시
+            Echo,     // 직전 박수의 울림으로 보고 무시
         }
 
         /// <summary>큰 소리 하나의 판단 결과. 디버그 화면용.</summary>
@@ -25,19 +28,22 @@ namespace CurtainCall.Clap
             public readonly float Peak;
             public readonly float Average;
             public readonly float LengthSeconds;
+            public readonly float GapSeconds; // 직전 박수 시작부터 이 소리 시작까지
 
-            public Report(Verdict verdict, float peak, float average, float lengthSeconds)
+            public Report(Verdict verdict, float peak, float average, float lengthSeconds, float gapSeconds)
             {
                 Verdict = verdict;
                 Peak = peak;
                 Average = average;
                 LengthSeconds = lengthSeconds;
+                GapSeconds = gapSeconds;
             }
         }
 
         const int BlockSize = 128; // 44.1kHz 기준 약 3ms
         const float NoiseFloorTimeConstant = 1f;
         const float AverageWindowSeconds = 0.02f;
+        const float RiseRatio = 2f;  // 울림 중 새 박수로 볼 만큼 다시 커지는 배수
 
         readonly ClapAnalyzerSettings settings;
         readonly int sampleRate;
@@ -51,10 +57,13 @@ namespace CurtainCall.Clap
 
         bool checkingSound;      // 큰 소리가 박수인지 지켜보는 중
         bool wasQuiet = true;    // 직전에 조용했는지
+        bool afterClap;          // 직전 소리가 박수였는지. 말소리 뒤에는 다시 조용해져야 새 박수
+        float dipLevel = float.MaxValue; // 직전 박수 뒤 가장 작았던 소리
         long soundStart;
         long quietSince = -1;
         float soundPeak;
         long lastClapStart = long.MinValue / 2;
+        float lastClapPeak;
         bool noiseFloorReady;
 
         // 낮은 소리 거르기 필터 (2차 하이패스)
@@ -148,6 +157,7 @@ namespace CurtainCall.Clap
             {
                 checkingSound = false;
                 wasQuiet = false;
+                afterClap = false;
             }
         }
 
@@ -162,6 +172,9 @@ namespace CurtainCall.Clap
             wasQuiet = true;
             quietSince = -1;
             lastClapStart = long.MinValue / 2;
+            lastClapPeak = 0f;
+            afterClap = false;
+            dipLevel = float.MaxValue;
             CurrentLevel = 0f;
             RawLevel = 0f;
             NoiseFloor = 0f;
@@ -206,8 +219,10 @@ namespace CurtainCall.Clap
                 }
                 else if (level >= threshold)
                 {
-                    bool intervalOk = blockStart - lastClapStart >= Samples(settings.minClapIntervalSeconds);
-                    if (wasQuiet && intervalOk)
+                    long gap = blockStart - lastClapStart;
+                    // 박수 뒤 울림이 남아 있어도, 울림 중 가장 작았던 때보다 2배 넘게 커지면 새 박수 시작
+                    bool rose = afterClap && level >= dipLevel * RiseRatio;
+                    if ((wasQuiet || rose) && gap >= Samples(settings.minClapGapSeconds))
                     {
                         checkingSound = true;
                         soundStart = blockStart;
@@ -217,10 +232,11 @@ namespace CurtainCall.Clap
                     }
                     else
                     {
-                        if (wasQuiet) SoundChecked?.Invoke(new Report(Verdict.TooSoon, level, 0f, 0f));
+                        if (wasQuiet) SoundChecked?.Invoke(new Report(Verdict.TooSoon, level, 0f, 0f, Seconds(gap)));
                         wasQuiet = false; // 이어지는 소리의 끝부분을 새 박수로 보지 않음
                     }
                 }
+                if (level < dipLevel) dipLevel = level;
                 return false;
             }
 
@@ -236,7 +252,9 @@ namespace CurtainCall.Clap
                 {
                     checkingSound = false;
                     wasQuiet = false;
-                    SoundChecked?.Invoke(new Report(Verdict.TooLong, soundPeak, SoundAverage(), Seconds(blockEnd - soundStart)));
+                    afterClap = false; // 말소리 뒤에는 조용해져야 새 박수
+                    SoundChecked?.Invoke(new Report(Verdict.TooLong, soundPeak, SoundAverage(),
+                                                    Seconds(blockEnd - soundStart), Seconds(soundStart - lastClapStart)));
                 }
                 return false;
             }
@@ -246,10 +264,24 @@ namespace CurtainCall.Clap
 
             checkingSound = false;
             wasQuiet = true;
+            long gapSamples = soundStart - lastClapStart;
+            float length = Seconds(quietSince - soundStart);
+
+            // 직전 박수 직후의 작은 소리는 울림으로 보고 무시
+            if (gapSamples < Samples(settings.echoGuardSeconds) && soundPeak < lastClapPeak * settings.echoRatio)
+            {
+                dipLevel = level;
+                SoundChecked?.Invoke(new Report(Verdict.Echo, soundPeak, SoundAverage(), length, Seconds(gapSamples)));
+                return false;
+            }
+
             lastClapStart = soundStart;
+            lastClapPeak = soundPeak;
+            afterClap = true;
+            dipLevel = level;
             peak = soundPeak;
             LastClapAverage = SoundAverage();
-            SoundChecked?.Invoke(new Report(Verdict.Clap, soundPeak, LastClapAverage, Seconds(quietSince - soundStart)));
+            SoundChecked?.Invoke(new Report(Verdict.Clap, soundPeak, LastClapAverage, length, Seconds(gapSamples)));
             return true;
         }
 

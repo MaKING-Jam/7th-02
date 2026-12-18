@@ -34,6 +34,10 @@ namespace CurtainCall.Clap.Tests
             return this;
         }
 
+        /// <summary>울림이 있는 방의 박수: 짧은 박수 + 0.1초 넘게 남는 울림.</summary>
+        public Signal ClapInRoom(double at, float amplitude) =>
+            Clap(at, amplitude * 0.6f, decaySeconds: 0.1).Clap(at, amplitude);
+
         /// <summary>마이크 음량이 커서 소리가 잘리는 상황: limit보다 큰 값은 limit으로 자름.</summary>
         public Signal Clip(float limit)
         {

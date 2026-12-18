@@ -50,6 +50,9 @@ namespace CurtainCall.Clap
         public int softClaps = 3;
         public int loudClaps = 3;
         public float clapTimeoutSeconds = 10f;
+
+        [UnityEngine.Tooltip("세기 1.0 기준 위치. 작은 박수(0)에서 큰 박수(1) 사이 어디부터 1.0으로 볼지. 낮을수록 약하게 쳐도 1.0.")]
+        [UnityEngine.Range(0.3f, 1f)] public float loudReach = CalibrationSession.DefaultLoudReach;
     }
 
     /// <summary>
@@ -78,6 +81,7 @@ namespace CurtainCall.Clap
         const float CountingNoiseMargin = 3f;   // 박수 셀 때는 평소 소음의 3배 이상
         const float MinRangeRatio = 1.3f;       // 큰 박수 평균 크기가 작은 박수의 1.3배는 돼야 함
         const float MinAverage = 0.001f;        // 세기 기준 평균 크기 최소값
+        public const float DefaultLoudReach = 0.7f;
         const float TooNoisyLevel = 0.9f;       // 박수 세는 기준이 이 값을 넘으면 박수를 구분할 수 없음
         const float HighNoiseLevel = 0.3f;
 
@@ -257,7 +261,7 @@ namespace CurtainCall.Clap
             loudClaps.Add(clap);
             if (loudClaps.Count < options.loudClaps) return;
 
-            Result = Compute(NoiseFloor, NoisePeak, softClaps, loudClaps);
+            Result = Compute(NoiseFloor, NoisePeak, softClaps, loudClaps, options.loudReach);
             if (Result.RangeTooNarrow) CurrentStep = Step.RangeTooNarrow;
             else Finish();
         }
@@ -289,23 +293,31 @@ namespace CurtainCall.Clap
         /// <summary>
         /// 결과 계산.
         ///  - 기준값 = 가장 작은 작은 박수 최대 크기 × 0.7 (최소: 평소 소음 × 2, 튀는 소음 × 1.5, 0.02)
-        ///    작은 박수는 들쭉날쭉하기 쉬워서, 가장 작게 친 박수도 인식되게 맞춤.
-        ///    잡음은 박수 셀 때 이미 걸러져서 가장 작은 값을 써도 안전.
-        ///  - 세기 0.1 기준 = 작은 박수 평균 크기 중간값, 세기 1.0 기준 = 큰 박수 평균 크기 중간값
+        ///    가장 작게 친 박수도 인식되게 맞춤. 잡음은 박수 셀 때 이미 걸러짐
+        ///  - 세기 0.1 기준 = 가장 약한 작은 박수의 평균 크기
+        ///  - 세기 1.0 기준 = 작은 박수에서 큰 박수까지의 loudReach 지점 (비율 기준). 힘껏 안 쳐도 1.0이 나오게 함
         ///  - 큰 박수 평균 크기가 작은 박수의 1.3배보다 작으면 크기 차이가 작다고 표시
         /// </summary>
         public static CalibrationResult Compute(float noiseFloor, float noisePeak,
-                                                IReadOnlyList<ClapSample> softClaps, IReadOnlyList<ClapSample> loudClaps)
+                                                IReadOnlyList<ClapSample> softClaps, IReadOnlyList<ClapSample> loudClaps,
+                                                float loudReach = DefaultLoudReach)
         {
             var softPeaks = Peaks(softClaps);
             float softest = NoiseMeter.PercentileOf(softPeaks, 0f);
             float threshold = Math.Max(softest * SoftMargin, NoiseLimit(noiseFloor, noisePeak, NoiseFloorMargin));
             threshold = Math.Min(threshold, 1f);
 
-            float softAverage = Math.Max(Median(Averages(softClaps)), MinAverage);
-            float loudAverage = Math.Max(Median(Averages(loudClaps)), MinAverage);
-            bool narrow = loudAverage < softAverage * MinRangeRatio;
-            return new CalibrationResult(threshold, softAverage, loudAverage, noiseFloor, noisePeak,
+            var softAverages = Averages(softClaps);
+            float softMedian = Math.Max(Median(softAverages), MinAverage);
+            float loudMedian = Math.Max(Median(Averages(loudClaps)), MinAverage);
+            bool narrow = loudMedian < softMedian * MinRangeRatio;
+
+            float softAnchor = Math.Max(NoiseMeter.PercentileOf(softAverages, 0f), MinAverage);
+            float reach = Math.Max(0f, Math.Min(1f, loudReach));
+            float loudAnchor = softMedian * (float)Math.Pow(Math.Max(loudMedian / softMedian, 1f), reach);
+            loudAnchor = Math.Max(loudAnchor, softAnchor * MinRangeRatio);
+
+            return new CalibrationResult(threshold, softAnchor, loudAnchor, noiseFloor, noisePeak,
                                          Median(softPeaks), Median(Peaks(loudClaps)), narrow);
         }
 

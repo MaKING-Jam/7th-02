@@ -134,18 +134,21 @@ namespace CurtainCall.Clap
 
         void Update()
         {
-            if (running && IsDisconnected())
+            if (ClapInput.MicEnabled && !running) StartMic();
+            else if (!ClapInput.MicEnabled && running) StopMic();
+            if (!running) return;
+
+            // 게임이 멈췄다 돌아온 경우(창 전환, 버벅임)는 끊김으로 보지 않음
+            if (Time.unscaledDeltaTime > StallTimeoutSeconds) lastSampleTime = Time.unscaledTime;
+            Pump();
+
+            if (IsDisconnected())
             {
                 const string reason = "마이크 연결이 끊겼습니다.";
                 Debug.LogWarning($"[Clap] {reason} Space 키로 바꿉니다.", this);
                 StopMic();
                 ClapInput.FallBackToKeyboard(reason);
             }
-
-            if (ClapInput.MicEnabled && !running) StartMic();
-            else if (!ClapInput.MicEnabled && running) StopMic();
-
-            if (running) Pump();
         }
 
         void StartMic()

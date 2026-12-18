@@ -83,17 +83,58 @@ namespace CurtainCall.Clap.Tests
         }
 
         [Test]
-        public void DoubleClapWithin200ms_CountsOnce()
+        public void DoubleClapWithin100ms_CountsOnce()
         {
-            var signal = new Signal(1.0).Clap(0.2, 0.8f).Clap(0.35, 0.8f);
+            var signal = new Signal(1.0).Clap(0.2, 0.8f).Clap(0.27, 0.8f);
 
             Assert.AreEqual(1, Run(NewAnalyzer(), signal.Data, 256).Count);
         }
 
         [Test]
-        public void ClapsMoreThan200msApart_CountTwice()
+        public void RapidClaps_AllCounted()
         {
-            var signal = new Signal(1.0).Clap(0.2, 0.8f).Clap(0.45, 0.8f);
+            // 게이지 채우기 연타: 1초에 약 7번
+            var signal = new Signal(2.0);
+            for (int i = 0; i < 10; i++) signal.Clap(0.2 + i * 0.14, 0.7f);
+
+            Assert.AreEqual(10, Run(NewAnalyzer(), signal.Data, 256).Count);
+        }
+
+        [Test]
+        public void RapidClapsInRoom_AllCounted()
+        {
+            // 울림이 다 줄기 전에 다음 박수
+            var signal = new Signal(2.0);
+            for (int i = 0; i < 10; i++) signal.ClapInRoom(0.2 + i * 0.14, 0.9f);
+
+            Assert.AreEqual(10, Run(NewAnalyzer(), signal.Data, 256).Count);
+        }
+
+        [Test]
+        public void ClapInRoom_CountsOnce()
+        {
+            var signal = new Signal(1.5).ClapInRoom(0.2, 0.9f);
+
+            Assert.AreEqual(1, Run(NewAnalyzer(), signal.Data, 256).Count);
+        }
+
+        [Test]
+        public void EchoAfterClap_IsIgnored()
+        {
+            // 큰 박수 뒤 0.15초에 절반보다 작은 소리 (방 울림)
+            var analyzer = NewAnalyzer();
+            var verdicts = new List<ClapAnalyzer.Verdict>();
+            analyzer.SoundChecked += r => verdicts.Add(r.Verdict);
+            var signal = new Signal(1.0).Clap(0.2, 0.9f).Clap(0.35, 0.3f);
+
+            Assert.AreEqual(1, Run(analyzer, signal.Data, 256).Count);
+            Assert.AreEqual((int)ClapAnalyzer.Verdict.Echo, (int)verdicts[1]);
+        }
+
+        [Test]
+        public void SofterClapAfterEchoGuard_Counts()
+        {
+            var signal = new Signal(1.0).Clap(0.2, 0.9f).Clap(0.5, 0.3f);
 
             Assert.AreEqual(2, Run(NewAnalyzer(), signal.Data, 256).Count);
         }
@@ -130,12 +171,12 @@ namespace CurtainCall.Clap.Tests
         [Test]
         public void Skip_AdvancesTime_ForRefractory()
         {
-            var clap = new Signal(0.1).Clap(0.0, 0.8f).Data;
+            var clap = new Signal(0.05).Clap(0.0, 0.8f).Data;
 
             var shortGap = NewAnalyzer();
             Assert.AreEqual(1, Run(shortGap, clap, 256).Count);
             shortGap.Skip(S(0.01));
-            Assert.AreEqual(0, Run(shortGap, clap, 256).Count, "200ms 안의 두 번째 박수는 무시돼야 함");
+            Assert.AreEqual(0, Run(shortGap, clap, 256).Count, "100ms 안의 두 번째 박수는 무시돼야 함");
 
             var longGap = NewAnalyzer();
             Assert.AreEqual(1, Run(longGap, clap, 256).Count);
@@ -287,13 +328,14 @@ namespace CurtainCall.Clap.Tests
             var verdicts = new List<ClapAnalyzer.Verdict>();
             analyzer.SoundChecked += r => verdicts.Add(r.Verdict);
 
-            var signal = new Signal(2.0).Clap(0.2, 0.8f).Clap(0.3, 0.8f).Tone(1.0, 0.3, 0.5f);
+            var signal = new Signal(2.0).Clap(0.2, 0.8f).Clap(0.25, 0.8f).Clap(0.4, 0.3f).Tone(1.0, 0.3, 0.5f);
             Run(analyzer, signal.Data, 256);
 
-            Assert.AreEqual(3, verdicts.Count);
+            Assert.AreEqual(4, verdicts.Count);
             Assert.AreEqual((int)ClapAnalyzer.Verdict.Clap, (int)verdicts[0]);
             Assert.AreEqual((int)ClapAnalyzer.Verdict.TooSoon, (int)verdicts[1]);
-            Assert.AreEqual((int)ClapAnalyzer.Verdict.TooLong, (int)verdicts[2]);
+            Assert.AreEqual((int)ClapAnalyzer.Verdict.Echo, (int)verdicts[2]);
+            Assert.AreEqual((int)ClapAnalyzer.Verdict.TooLong, (int)verdicts[3]);
         }
 
         [Test]

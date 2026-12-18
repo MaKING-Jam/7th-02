@@ -72,8 +72,10 @@ namespace CurtainCall.Clap
             {
                 ClapAnalyzer.Verdict.Clap => $"박수 인정   크기 {report.Peak:0.000}   평균 크기 {report.Average:0.000}   길이 {report.LengthSeconds * 1000f:0}ms",
                 ClapAnalyzer.Verdict.TooLong => $"무시: 너무 김 (말소리?)   크기 {report.Peak:0.000}",
+                ClapAnalyzer.Verdict.Echo => $"무시: 직전 박수의 울림   크기 {report.Peak:0.000}",
                 _ => $"무시: 직전 박수와 너무 가까움   크기 {report.Peak:0.000}",
             };
+            if (report.GapSeconds < 1f) text += $"   간격 {report.GapSeconds * 1000f:0}ms";
             reports.Insert(0, $"{Time.unscaledTime:0.0}s  {text}");
             if (reports.Count > MaxReports) reports.RemoveAt(reports.Count - 1);
         }
