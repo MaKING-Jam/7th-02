@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CurtainCall.Clap
 {
     /// <summary>
-    /// 키를 눌러 박수 내기. 마이크가 없을 때 대신 사용.
+    /// 키를 눌러 박수 내기. 입력 방식이 Space일 때(ClapInput.MicEnabled == false)만 동작.
     /// 누른 시간만큼 세기 증가. 키를 떼면 발동, 최대 시간까지 누르면 그 자리에서 발동.
     /// 나중에 입력 방식(예: 새 Input System)을 바꾸면 이 파일만 고치면 됨.
     /// </summary>
@@ -27,6 +27,12 @@ namespace CurtainCall.Clap
 
         void Update()
         {
+            if (ClapInput.MicEnabled)   // 마이크 사용 중에는 키 입력 무시
+            {
+                pressedAt = -1f;
+                return;
+            }
+
             float now = Time.unscaledTime;
 
             if (Input.GetKeyDown(key))

@@ -4,7 +4,7 @@ namespace CurtainCall.Clap
 {
     /// <summary>
     /// 마이크 소리를 받아 박수인지 확인하고, 박수면 ClapInput으로 신호 보냄.
-    /// ClapInput.MicEnabled에 맞춰 마이크를 켜고 끔. 마이크를 못 쓰면 경고 후 MicEnabled를 끔.
+    /// ClapInput.MicEnabled에 맞춰 마이크를 켜고 끔. 마이크를 못 쓰면 경고 후 Space로 되돌림.
     /// 캘리브레이션 화면은 Instance의 Threshold, LoudClapPeak, NoiseFloor, CurrentLevel 사용.
     /// </summary>
     [DisallowMultipleComponent]
@@ -94,9 +94,10 @@ namespace CurtainCall.Clap
         {
             if (running && IsDisconnected())
             {
-                Debug.LogWarning("[Clap] 마이크 연결이 끊겼습니다. Space 키만 사용합니다.", this);
+                const string reason = "마이크 연결이 끊겼습니다.";
+                Debug.LogWarning($"[Clap] {reason} Space 키로 바꿉니다.", this);
                 StopMic();
-                ClapInput.MicEnabled = false;
+                ClapInput.FallBackToKeyboard(reason);
             }
 
             if (ClapInput.MicEnabled && !running) StartMic();
@@ -109,8 +110,8 @@ namespace CurtainCall.Clap
         {
             if (!stream.TryStart(out string reason))
             {
-                Debug.LogWarning($"[Clap] 마이크를 쓸 수 없어 Space 키만 사용합니다: {reason}", this);
-                ClapInput.MicEnabled = false;
+                Debug.LogWarning($"[Clap] 마이크를 쓸 수 없어 Space 키로 바꿉니다: {reason}", this);
+                ClapInput.FallBackToKeyboard(reason);
                 return;
             }
             analyzer = new ClapAnalyzer(settings, stream.SampleRate);

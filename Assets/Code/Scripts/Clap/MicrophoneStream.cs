@@ -25,13 +25,16 @@ namespace CurtainCall.Clap
         public int SampleRate { get; private set; }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
-        public bool IsRecording => false;
-
-        public bool TryStart(out string failReason)
+        /// <summary>마이크를 쓸 수 있는지. 안 되면 이유를 reason에 담음.</summary>
+        public static bool IsAvailable(out string reason)
         {
-            failReason = "WebGL 빌드에서는 마이크를 지원하지 않습니다.";
+            reason = "WebGL 빌드에서는 마이크를 지원하지 않습니다.";
             return false;
         }
+
+        public bool IsRecording => false;
+
+        public bool TryStart(out string failReason) => IsAvailable(out failReason);
 
         public void Stop() { }
 
@@ -45,23 +48,24 @@ namespace CurtainCall.Clap
         AudioClip clip;
         int lastPosition;
 
+        /// <summary>마이크를 쓸 수 있는지. 안 되면 이유를 reason에 담음.</summary>
+        public static bool IsAvailable(out string reason)
+        {
+            reason = null;
+            if (!Application.HasUserAuthorization(UserAuthorization.Microphone))
+                reason = "마이크 권한이 없습니다.";
+            else if (Microphone.devices.Length == 0)
+                reason = "연결된 마이크가 없습니다.";
+            return reason == null;
+        }
+
         public bool IsRecording => clip != null && Microphone.IsRecording(null);
 
         public bool TryStart(out string failReason)
         {
             failReason = null;
             if (clip != null) return true;
-
-            if (!Application.HasUserAuthorization(UserAuthorization.Microphone))
-            {
-                failReason = "마이크 권한이 없습니다.";
-                return false;
-            }
-            if (Microphone.devices.Length == 0)
-            {
-                failReason = "연결된 마이크가 없습니다.";
-                return false;
-            }
+            if (!IsAvailable(out failReason)) return false;
 
             clip = Microphone.Start(null, true, 1, requestedSampleRate);
             if (clip == null)

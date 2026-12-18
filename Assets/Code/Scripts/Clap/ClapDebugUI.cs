@@ -14,6 +14,9 @@ namespace CurtainCall.Clap
         const float Step = 0.01f;
         const int MaxReports = 6;
 
+        [Tooltip("켜면 플레이 시작 때 마이크 사용으로 전환. 끄면 Space로 시작.")]
+        [SerializeField] bool micOnStart = true;
+
         [Tooltip("화면 글자, 버튼 크기 배율.")]
         [SerializeField, Range(1f, 4f)] float uiScale = 2f;
 
@@ -38,6 +41,12 @@ namespace CurtainCall.Clap
         GUIStyle titleStyle;
 
         void OnEnable() => ClapInput.OnClap += HandleClap;
+
+        void Start()
+        {
+            // 원래는 시작 화면에서 고르는 값. 테스트 씬에서는 바로 마이크로 시작
+            if (micOnStart && MicClapDetector.Instance != null) ClapInput.MicEnabled = true;
+        }
 
         void OnDisable()
         {
@@ -112,7 +121,12 @@ namespace CurtainCall.Clap
             var detector = MicClapDetector.Instance;
             GUILayout.BeginArea(new Rect(10f, 10f, PanelWidth, Screen.height / uiScale - 20f));
             GUILayout.BeginVertical(GUI.skin.box);
-            GUILayout.Label("CLAP DEBUG   (Space = 박수)", titleStyle);
+            GUILayout.Label("CLAP DEBUG", titleStyle);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("입력 방식:");
+            if (GUILayout.Toggle(ClapInput.MicEnabled, " 마이크", GUI.skin.button)) ClapInput.MicEnabled = true;
+            if (GUILayout.Toggle(!ClapInput.MicEnabled, " Space (누른 시간 = 세기)", GUI.skin.button)) ClapInput.MicEnabled = false;
+            GUILayout.EndHorizontal();
             GUILayout.Label(MicStatus(detector));
 
             if (detector != null)
@@ -134,7 +148,6 @@ namespace CurtainCall.Clap
                 if (GUILayout.Button("저장값 초기화 (인스펙터 값으로)")) detector.ResetCalibration();
             }
 
-            ClapInput.MicEnabled = GUILayout.Toggle(ClapInput.MicEnabled, " Mic 사용");
             GUILayout.Label($"박수 {clapCount}회   마지막 세기 {lastStrength:0.00}", titleStyle);
 
             GUILayout.Label("최근 큰 소리 판단", titleStyle);
@@ -197,8 +210,10 @@ namespace CurtainCall.Clap
         static string MicStatus(MicClapDetector detector)
         {
             if (detector == null) return "Mic: MicClapDetector 없음 → Space만 동작";
-            if (detector.IsRecording) return "Mic: 녹음 중";
-            return ClapInput.MicEnabled ? "Mic: 시작 중…" : "Mic: 꺼짐 → Space만 동작";
+            if (detector.IsRecording) return "Mic: 녹음 중 (Space 꺼짐)";
+            if (ClapInput.MicEnabled) return "Mic: 시작 중…";
+            if (ClapInput.MicFailReason != null) return $"Mic: 사용 불가 → Space로 전환됨 ({ClapInput.MicFailReason})";
+            return "Mic: 꺼짐 → Space 사용 중";
         }
 
         static void FillRect(Rect rect, Color color)
