@@ -32,8 +32,8 @@
 | 이름 | GitHub | 역할 | 담당 |
 |---|---|---|---|
 | 박정현 | [dynebuck](https://github.com/dynebuck) | 기획 · 팀장 | 게임 기획, 스테이지 설계, 일정 관리, 발표 |
-| 김나은 | [naeun0825](https://github.com/naeun0825) | 프로그래머 | 플레이어 · WASD 이동, 타일맵 스테이지 배치, 출구 · 스테이지 전환 |
-| 최수연 | [sunny6312](https://github.com/sunny6312) | 프로그래머 | 라이프 3개 · 피격 · 무적 · 게임오버, 적 AI |
+| 김나은 | [naeun0825](https://github.com/naeun0825) | 프로그래머 | 라이프 3개 · 피격 · 무적 · 게임오버, 적 AI |
+| 최수연 | [sunny6312](https://github.com/sunny6312) | 프로그래머 | 플레이어 · WASD 이동, 타일맵 스테이지 배치, 출구 · 스테이지 전환 |
 | 최은별 | [dmsquf03](https://github.com/dmsquf03) | 프로그래머 | 마이크 박수 인식 (Space 대체), 파동 · 벽 드러내기, 적에게 박수 위치 전달, 감도 보정 |
 
 ## 5. 주제 『박수』에 대한 해석 및 반영 방식
