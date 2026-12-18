@@ -1,0 +1,64 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class PlayerHealth : MonoBehaviour
+{
+    public int maxLife = 3;              //최대 라이프
+    public float invincibleTime = 1f;    //맞은 뒤 무적 시간(초)
+    public Image[] hearts;               //하트 Image 3개
+    public GameObject gameOverPanel;     //게임오버 화면
+
+    private int currentLife;
+    private float invincibleTimer;
+    private SpriteRenderer sr;
+
+    void Start()
+    {
+        currentLife = maxLife;
+        sr = GetComponentInChildren<SpriteRenderer>();
+        gameOverPanel.SetActive(false);
+        UpdateHearts();
+    }
+
+    void Update()
+    {
+        if (invincibleTimer > 0f)
+        {
+            invincibleTimer -= Time.deltaTime;
+            sr.enabled = Mathf.FloorToInt(invincibleTimer * 5f) % 2 == 0;
+
+            if (invincibleTimer <= 0f)
+                sr.enabled = true;
+        }       
+    }
+
+    void OnTriggerEnter2D(Collider2D other) { CheckEnemy(other); }
+    void OnTriggerStay2D(Collider2D other) { CheckEnemy(other); }
+
+    void CheckEnemy(Collider2D other)
+    {
+        if (other.CompareTag("Enemy"))
+            TakeDamage();
+    }
+
+    void TakeDamage()
+    {
+        if (currentLife <= 0 || invincibleTimer > 0f) return;   //게임오버거나 무적이면 무시
+
+        currentLife--;
+        UpdateHearts();
+
+        if (currentLife <= 0)
+            gameOverPanel.SetActive(true);    //게임오버 화면 띄우기
+        else
+            invincibleTimer = invincibleTime; //2초 무적 시작
+    }
+
+    void UpdateHearts()
+    {
+        for (int i = 0; i < hearts.Length; i++)
+            hearts[i].enabled = i < currentLife;   //남은 생명만큼만 하트 표시
+    }
+}
