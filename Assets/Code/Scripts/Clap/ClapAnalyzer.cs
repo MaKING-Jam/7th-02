@@ -7,7 +7,7 @@ namespace CurtainCall.Clap
     /// 판단 전에 낮은 소리(lowCutHz 아래)를 걸러 냄. 말소리는 대부분 낮은 소리라 크게 줄고, 박수는 거의 그대로 남음.
     /// 판단 기준 (약 3ms마다 소리 크기 확인):
     ///  - 소리가 threshold보다 커지면 박수인지 지켜보기 시작
-    ///  - 80ms 안에 소리가 절반 아래로 줄고 20ms 조용하면 박수로 인정
+    ///  - 80ms 안에 소리가 그 소리 최대 크기의 절반 아래로 줄고 20ms 그대로면 박수로 인정
     ///  - 80ms 넘게 크게 이어지면 말소리로 보고 무시
     ///  - 직전 박수 후 0.2초 안의 소리는 무시 (박수 한 번이 두 번 잡히는 것 방지)
     /// 시간은 샘플 개수로 계산. 샘플을 몇 개씩 나눠 넣어도 결과 동일.
@@ -167,7 +167,7 @@ namespace CurtainCall.Clap
         /// </summary>
         public float PeakToStrength(float peak)
         {
-            float lo = settings.threshold;
+            float lo = settings.ActiveThreshold;
             float hi = settings.loudClapPeak;
             if (hi <= lo || lo <= 0f) return 1f;
             if (peak <= lo) return MinStrength;
@@ -181,7 +181,7 @@ namespace CurtainCall.Clap
         {
             peak = 0f;
             long blockStart = blockEnd - BlockSize;
-            float threshold = settings.threshold;
+            float threshold = settings.ActiveThreshold;
             float quietLevel = threshold * settings.quietRatio;
 
             if (!checkingSound)
@@ -212,7 +212,9 @@ namespace CurtainCall.Clap
 
             if (level > soundPeak) soundPeak = level;
 
-            if (level >= quietLevel)
+            // 소리가 끝났다고 보는 크기: 그 소리 최대 크기의 절반. 기준값이 낮아도 박수 울림(방 잔향)이 길게 잡히지 않게 함
+            float endLevel = Math.Max(quietLevel, soundPeak * settings.quietRatio);
+            if (level >= endLevel)
             {
                 quietSince = -1;
                 if (blockEnd - soundStart > Samples(settings.maxClapLengthSeconds))

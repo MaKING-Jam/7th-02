@@ -25,6 +25,9 @@ namespace CurtainCall.Clap
         public int SampleRate { get; private set; }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
+        /// <summary>마이크 장치 이름. WebGL은 없음.</summary>
+        public static string DefaultDeviceName => null;
+
         /// <summary>마이크를 쓸 수 있는지. 안 되면 이유를 reason에 담음.</summary>
         public static bool IsAvailable(out string reason)
         {
@@ -47,6 +50,19 @@ namespace CurtainCall.Clap
 #else
         AudioClip clip;
         int lastPosition;
+
+        /// <summary>
+        /// 마이크 장치 이름. 마이크가 없으면 null. 캘리브레이션 때 같은 마이크인지 비교하는 용도.
+        /// 녹음은 시스템 기본 마이크로 하는데, Unity가 기본 마이크 이름을 따로 알려 주지 않아 목록 첫 번째로 대신함.
+        /// </summary>
+        public static string DefaultDeviceName
+        {
+            get
+            {
+                string[] devices = Microphone.devices;
+                return devices.Length > 0 ? devices[0] : null;
+            }
+        }
 
         /// <summary>마이크를 쓸 수 있는지. 안 되면 이유를 reason에 담음.</summary>
         public static bool IsAvailable(out string reason)

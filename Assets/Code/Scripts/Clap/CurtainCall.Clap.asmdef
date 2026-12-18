@@ -1,7 +1,9 @@
 {
     "name": "CurtainCall.Clap",
     "rootNamespace": "CurtainCall.Clap",
-    "references": [],
+    "references": [
+        "UnityEngine.UI"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

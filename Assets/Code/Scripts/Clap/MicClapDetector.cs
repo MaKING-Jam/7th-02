@@ -5,7 +5,7 @@ namespace CurtainCall.Clap
     /// <summary>
     /// 마이크 소리를 받아 박수인지 확인하고, 박수면 ClapInput으로 신호 보냄.
     /// ClapInput.MicEnabled에 맞춰 마이크를 켜고 끔. 마이크를 못 쓰면 경고 후 Space로 되돌림.
-    /// 캘리브레이션 화면은 Instance의 Threshold, LoudClapPeak, NoiseFloor, CurrentLevel 사용.
+    /// 저장된 캘리브레이션 값과 감도를 읽어 쓰고, 저장값이 바뀌면 바로 다시 읽음.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MicClapDetector : MonoBehaviour
@@ -46,6 +46,9 @@ namespace CurtainCall.Clap
             }
         }
 
+        /// <summary>실제로 판단에 쓰는 기준값 (Threshold × 감도). 레벨 미터 표시용.</summary>
+        public float ActiveThreshold => settings.ActiveThreshold;
+
         /// <summary>주변 소음 크기.</summary>
         public float NoiseFloor => running ? analyzer.NoiseFloor : 0f;
 
@@ -83,7 +86,29 @@ namespace CurtainCall.Clap
             ClapCalibrationStore.LoadInto(settings);
         }
 
-        void OnDisable() => StopMic();
+        void OnEnable()
+        {
+            if (Instance != this) return;
+            ClapCalibrationStore.Changed += ReloadSaved;
+            ClapInput.MicEnabledChanged += HandleMicEnabledChanged;
+        }
+
+        void OnDisable()
+        {
+            if (Instance != this) return;
+            ClapCalibrationStore.Changed -= ReloadSaved;
+            ClapInput.MicEnabledChanged -= HandleMicEnabledChanged;
+            StopMic();
+        }
+
+        // 캘리브레이션 결과나 감도가 바뀌면 바로 반영
+        void ReloadSaved() => ClapCalibrationStore.LoadInto(settings);
+
+        // 꺼지면 다음 프레임을 기다리지 않고 바로 마이크 반납 (캘리브레이션 화면이 이어서 마이크를 씀)
+        void HandleMicEnabledChanged(bool enabled)
+        {
+            if (!enabled) StopMic();
+        }
 
         void OnDestroy()
         {

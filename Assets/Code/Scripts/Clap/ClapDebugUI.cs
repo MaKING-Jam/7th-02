@@ -179,11 +179,11 @@ namespace CurtainCall.Clap
             float level = detector.CurrentLevel;
             Rect fill = bar;
             fill.width = bar.width * Mathf.Clamp01(level / meterMax);
-            FillRect(fill, level >= detector.Threshold ? new Color(1f, 0.3f, 0.2f) : new Color(0.3f, 0.85f, 0.4f));
+            FillRect(fill, level >= detector.ActiveThreshold ? new Color(1f, 0.3f, 0.2f) : new Color(0.3f, 0.85f, 0.4f));
 
             DrawMarker(bar, peakHold, Color.white);
             DrawMarker(bar, detector.NoiseFloor, Color.cyan);
-            DrawMarker(bar, detector.Threshold, Color.yellow);
+            DrawMarker(bar, detector.ActiveThreshold, Color.yellow);
             DrawMarker(bar, detector.LoudClapPeak, new Color(0.75f, 0.4f, 1f));
         }
 

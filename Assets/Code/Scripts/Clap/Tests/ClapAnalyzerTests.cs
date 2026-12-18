@@ -7,53 +7,9 @@ namespace CurtainCall.Clap.Tests
     /// <summary>가짜 소리를 만들어 박수 판단이 맞는지 확인. (Window > General > Test Runner > EditMode)</summary>
     public class ClapAnalyzerTests
     {
-        const int Rate = 44100;
+        const int Rate = Signal.Rate;
 
-        static int S(double seconds) => (int)Math.Round(seconds * Rate);
-
-        // ---------- 가짜 소리 만들기 ----------
-
-        sealed class Signal
-        {
-            public readonly float[] Data;
-            readonly Random random = new Random(1234);
-
-            public Signal(double seconds, float noiseAmplitude = 0.01f)
-            {
-                Data = new float[S(seconds)];
-                for (int i = 0; i < Data.Length; i++)
-                    Data[i] = (float)((random.NextDouble() * 2 - 1) * noiseAmplitude);
-            }
-
-            /// <summary>박수 소리: 순간 크게 났다가 빠르게 작아지는 소리.</summary>
-            public Signal Clap(double at, float amplitude, double decaySeconds = 0.008)
-            {
-                int start = S(at);
-                int length = S(decaySeconds * 8);
-                for (int i = 0; i < length && start + i < Data.Length; i++)
-                {
-                    double envelope = amplitude * Math.Exp(-i / (decaySeconds * Rate));
-                    Data[start + i] += (float)((random.NextDouble() * 2 - 1) * envelope);
-                }
-                // 최대 크기를 amplitude로 딱 맞추기 위해 첫 샘플 지정
-                Data[start] = amplitude;
-                return this;
-            }
-
-            /// <summary>말소리 흉내: 일정 시간 계속 이어지는 소리.</summary>
-            public Signal Tone(double at, double seconds, float amplitude, double frequency = 180)
-            {
-                int start = S(at);
-                int length = S(seconds);
-                int ramp = S(0.012);
-                for (int i = 0; i < length && start + i < Data.Length; i++)
-                {
-                    double envelope = amplitude * Math.Min(1.0, Math.Min((double)i / ramp, (double)(length - i) / ramp));
-                    Data[start + i] += (float)(envelope * Math.Sin(2 * Math.PI * frequency * i / Rate));
-                }
-                return this;
-            }
-        }
+        static int S(double seconds) => Signal.S(seconds);
 
         /// <summary>판단 규칙만 보는 테스트용 설정. 기본값이 바뀌어도 테스트가 흔들리지 않게 고정, 낮은 소리 거르기는 끔.</summary>
         static ClapAnalyzerSettings Plain(float threshold = 0.25f, float loudClapPeak = 0.6f) =>
@@ -302,6 +258,26 @@ namespace CurtainCall.Clap.Tests
             Assert.AreEqual((int)ClapAnalyzer.Verdict.Clap, (int)verdicts[0]);
             Assert.AreEqual((int)ClapAnalyzer.Verdict.TooSoon, (int)verdicts[1]);
             Assert.AreEqual((int)ClapAnalyzer.Verdict.TooLong, (int)verdicts[2]);
+        }
+
+        [Test]
+        public void ThresholdScale_Above1_IgnoresSmallerClaps()
+        {
+            var settings = Plain(threshold: 0.2f);
+            settings.thresholdScale = 2f; // 실제 기준값 0.4
+            var signal = new Signal(1.0).Clap(0.3, 0.3f);
+
+            Assert.AreEqual(0, Run(NewAnalyzer(settings), signal.Data, 256).Count);
+        }
+
+        [Test]
+        public void ThresholdScale_Below1_CatchesSmallerClaps()
+        {
+            var settings = Plain(threshold: 0.4f);
+            settings.thresholdScale = 0.5f; // 실제 기준값 0.2
+            var signal = new Signal(1.0).Clap(0.3, 0.3f);
+
+            Assert.AreEqual(1, Run(NewAnalyzer(settings), signal.Data, 256).Count);
         }
     }
 }

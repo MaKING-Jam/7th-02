@@ -13,7 +13,7 @@ namespace CurtainCall.Clap
         [Tooltip("이보다 큰 소리부터 박수인지 확인. 저장된 값(PlayerPrefs \"ClapThreshold\")이 있으면 그 값 사용.")]
         [Range(0.01f, 1f)] public float threshold = 0.15f;
 
-        [Tooltip("소리가 threshold의 몇 배 아래로 줄면 '끝났다'고 볼지. 0.5면 절반.")]
+        [Tooltip("소리가 최대 크기의 몇 배 아래로 줄면 '끝났다'고 볼지. 0.5면 절반. 조용해졌다고 보는 크기(threshold × 이 값)에도 사용.")]
         [Range(0.1f, 0.9f)] public float quietRatio = 0.5f;
 
         [Tooltip("박수로 인정하는 최대 소리 길이(초). 이보다 길게 이어지면 말소리로 보고 무시.")]
@@ -27,5 +27,14 @@ namespace CurtainCall.Clap
 
         [Tooltip("이 크기 이상이면 박수 세기 1.0. 저장된 값(PlayerPrefs \"ClapLoudPeak\")이 있으면 그 값 사용.")]
         [Range(0.05f, 1f)] public float loudClapPeak = 0.5f;
+
+        /// <summary>감도 배율. 실제 기준값 = threshold × 이 값. 클수록 덜 민감. 저장된 감도에서 채워짐.</summary>
+        [NonSerialized] public float thresholdScale = 1f;
+
+        /// <summary>실제로 판단에 쓰는 기준값.</summary>
+        public float ActiveThreshold => threshold * thresholdScale;
+
+        /// <summary>같은 값을 가진 복사본. 캘리브레이션에서 원본을 건드리지 않고 기준값만 바꿔 쓸 때 사용.</summary>
+        public ClapAnalyzerSettings Clone() => (ClapAnalyzerSettings)MemberwiseClone();
     }
 }
