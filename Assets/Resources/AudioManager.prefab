@@ -69,6 +69,9 @@ MonoBehaviour:
   door:
     clip: {fileID: 8300000, guid: b84924165df640b40b3d18925ad94baa, type: 3}
     volume: 1
+  paper:
+    clip: {fileID: 8300000, guid: acd10b87f789267449b5cfcf25b95647, type: 3}
+    volume: 1
   weakClapVolume: 0.4
   chase:
     clip: {fileID: 8300000, guid: 300ba97ddedee4945aff6b03b226b50b, type: 3}

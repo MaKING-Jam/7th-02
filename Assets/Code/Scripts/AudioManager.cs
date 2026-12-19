@@ -42,6 +42,7 @@ public class AudioManager : MonoBehaviour
     [Tooltip("다침소리가 끝난 뒤 마이크 박수를 더 무시하는 시간 (초). 스피커에서 나와 마이크로 들어오기까지 늦어지는 만큼 필요.")]
     [SerializeField, Min(0f)] private float hurtMicIgnoreExtra = 0.25f;
     [SerializeField] private Sound door;
+    [SerializeField] private Sound paper;
     [Tooltip("가장 약한 박수의 음량 비율. 셀수록 1에 가까워짐.")]
     [SerializeField, Range(0f, 1f)] private float weakClapVolume = 0.4f;
 
@@ -67,7 +68,8 @@ public class AudioManager : MonoBehaviour
 
     /// <summary>출구가 열렸을 때.</summary>
     public static void PlayDoor() { if (instance != null) instance.PlaySfx(instance.door); }
-
+    /// <summary>편지를 주웠을 때.</summary>
+    public static void PlayPaper() { if (instance != null) instance.PlaySfx(instance.paper); }
     /// <summary>적이 움직이는 동안 계속 호출. 호출이 멈추면 소리도 서서히 사라짐. 적이 여럿이어도 소리는 하나.</summary>
     public static void KeepChase() { if (instance != null) instance.lastChaseTime = Time.time; }
 
