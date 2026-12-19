@@ -16,7 +16,7 @@ public class DialogueUI : MonoBehaviour
     [SerializeField, Range(30, 100)] private int nameSize = 80;   //대사 글자 크기의 %
     [SerializeField, Min(0f)] private float nameTopMargin = 28f;  //대사창 위쪽에서 이름까지의 거리
 
-    private static readonly Regex NamePattern = new Regex(@"^\s*([^:<>\n]{1,10}):\s+");   //줄 맨 앞의 "이름: "
+    private static readonly Regex NamePattern = new Regex(@"^\s*([^:<>\n]{1,15}):\s+");   //줄 맨 앞의 "이름: "
 
     [System.NonSerialized] public int instantCharacters;   //줄마다 타이핑 없이 바로 보이는 앞 글자 수 (편지 제목)
 

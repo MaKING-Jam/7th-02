@@ -29,8 +29,10 @@ public class AudioManager : MonoBehaviour
 
     [Header("배경음악 (크기는 Bgm 오브젝트의 Volume으로 조절)")]
     [SerializeField] private AudioClip bgm;
+    [Tooltip("진엔딩의 마지막 막이 내려오는 소리 뒤에 한 번만 재생.")]
+    [SerializeField] private AudioClip trueEndingBgm;
     [Tooltip("배경음악을 틀지 않을 씬 이름.")]
-    [SerializeField] private string[] silentScenes = { "Prologue" };
+    [SerializeField] private string[] silentScenes = { "Prologue", "TrueEnding" };
 
     [Header("효과음")]
     [Tooltip("Space 모드에서만 재생. 마이크 모드에서는 스피커 소리가 다시 박수로 인식될 수 있어 생략.")]
@@ -43,6 +45,7 @@ public class AudioManager : MonoBehaviour
     [SerializeField, Min(0f)] private float hurtMicIgnoreExtra = 0.25f;
     [SerializeField] private Sound door;
     [SerializeField] private Sound paper;
+    [SerializeField] private Sound breath;
     [Tooltip("가장 약한 박수의 음량 비율. 셀수록 1에 가까워짐.")]
     [SerializeField, Range(0f, 1f)] private float weakClapVolume = 0.4f;
 
@@ -70,6 +73,10 @@ public class AudioManager : MonoBehaviour
     public static void PlayDoor() { if (instance != null) instance.PlaySfx(instance.door); }
     /// <summary>편지를 주웠을 때.</summary>
     public static void PlayPaper() { if (instance != null) instance.PlaySfx(instance.paper); }
+    /// <summary>노멀엔딩에서 극장 밖으로 나갈 때의 숨소리.</summary>
+    public static void PlayBreath() { if (instance != null) instance.PlaySfx(instance.breath); }
+    /// <summary>진엔딩의 마지막 막이 내려올 때 호출. 한 번만 재생.</summary>
+    public static void PlayTrueEndingBgm() { if (instance != null) instance.PlayBgm(instance.trueEndingBgm, false); }
     /// <summary>적이 움직이는 동안 계속 호출. 호출이 멈추면 소리도 서서히 사라짐. 적이 여럿이어도 소리는 하나.</summary>
     public static void KeepChase() { if (instance != null) instance.lastChaseTime = Time.time; }
 
@@ -117,7 +124,7 @@ public class AudioManager : MonoBehaviour
         UpdateBgm(scene.name);
     }
 
-    // 이미 재생 중이면 끊지 않고 이어감
+    // 같은 곡이 이미 재생 중이면 끊지 않고 이어감
     private void UpdateBgm(string sceneName)
     {
         if (bgm == null || Array.IndexOf(silentScenes, sceneName) >= 0)
@@ -125,9 +132,14 @@ public class AudioManager : MonoBehaviour
             bgmSource.Stop();
             return;
         }
-        if (bgmSource.isPlaying) return;
+        if (bgmSource.isPlaying && bgmSource.clip == bgm) return;
+        PlayBgm(bgm, true);
+    }
 
-        bgmSource.clip = bgm;
+    private void PlayBgm(AudioClip clip, bool loop)
+    {
+        bgmSource.clip = clip;
+        bgmSource.loop = loop;
         bgmSource.Play();
     }
 

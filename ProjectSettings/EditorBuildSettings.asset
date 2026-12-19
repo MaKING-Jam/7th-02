@@ -41,4 +41,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Level/Scenes/Prologue.unity
     guid: 8d53772db8865b244896bdb6c8c7efeb
+  - enabled: 1
+    path: Assets/Level/Scenes/NormalEnding.unity
+    guid: 83fb74cb8f448d94d80cf90904dbde8a
+  - enabled: 1
+    path: Assets/Level/Scenes/TrueEnding.unity
+    guid: e8f87dd8324f6074fb4d6229ca7ac883
   m_configObjects: {}
