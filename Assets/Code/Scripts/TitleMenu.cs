@@ -7,18 +7,22 @@ public class TitleMenu : MonoBehaviour
 {
     [SerializeField] private Button firstButton;
     [SerializeField] private string prologueScene = "Prologue";
-    [SerializeField] private GameObject settingsPanel; //����â
+    [SerializeField] private SettingsWindow settings; //설정창 (SettingsCanvas 프리팹)
 
     private GameObject lastSelected;
+    private CanvasGroup menuGroup; //타이틀 버튼 전체
 
     private void Start()
     {
+        menuGroup = firstButton.GetComponentInParent<Canvas>().gameObject.AddComponent<CanvasGroup>();
         EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
     }
 
     private void Update()
     {
-        if (settingsPanel != null && settingsPanel.activeSelf) return;
+        // 설정창이 열린 동안 방향키로 뒤에 가려진 타이틀 버튼까지 이동하지 않게 함
+        menuGroup.interactable = !SettingsWindow.IsOpen;
+        if (SettingsWindow.IsOpen) return;
 
         GameObject current = EventSystem.current.currentSelectedGameObject;
 
@@ -35,12 +39,12 @@ public class TitleMenu : MonoBehaviour
 
     public void OpenSettings()
     {
-        settingsPanel.SetActive(true);
+        settings.Open();
     }
 
     public void QuitGame()
     {
-        Debug.Log("[Title] ���� ����");//Ȯ�ο��̶� ���嶧 �������ؿ�
+        Debug.Log("[Title] 게임 종료");//확인용이라 빌드때 지워야해요
         Application.Quit();
     }
 }
