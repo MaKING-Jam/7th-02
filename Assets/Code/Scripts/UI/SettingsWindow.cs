@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -14,7 +13,7 @@ using UnityEngine.InputSystem;
 // UI는 메뉴 [CurtainCall > 설정 창 만들기]로 자동 생성한다.
 public class SettingsWindow : MonoBehaviour
 {
-    // 열려 있는 동안 true. 박수/Space 처리 쪽에서 이 값을 보고 무시하면 된다.
+    // 열려 있는 동안 true. 이 동안 박수 신호는 ClapInput.Blocked로 막음.
     public static bool IsOpen { get; private set; }
 
     // 게임오버 연출 중처럼 Esc로 열리면 안 될 때 true로 바꾼다. 씬이 바뀌면 false로 돌아온다.
@@ -34,12 +33,6 @@ public class SettingsWindow : MonoBehaviour
     public Button continueButton;
     public Button titleButton;
 
-    [Header("보정 화면")]
-    public GameObject calibrationPanel;
-    public TMP_Text calibrationText;
-    public Button calibrationCloseButton;
-    public TMP_Text calibrationCloseText;
-
     [Header("타이틀 이동 확인")]
     public GameObject confirmPanel;
     public Button confirmYesButton;
@@ -47,26 +40,15 @@ public class SettingsWindow : MonoBehaviour
 
     [Header("설정")]
     public string titleSceneName = "Title";
-    public float quietSeconds = 3f;
-    public int clapCount = 5;
-    public float clapTimeout = 20f;
-
-    [Tooltip("보정 중 박수로 볼 최소 크기")]
-    public float minClapLevel = 0.01f;
 
     [Header("색")]
     public Color teal = new Color(0.85f, 0.85f, 0.85f);
     public Color gold = new Color(0.88f, 0.73f, 0.36f);
     public Color off = new Color(0.2f, 0.21f, 0.27f);
 
-    private Coroutine calibration;
     private float shown;
-
-    // ---------- 박수 인식 스크립트와 닿는 곳은 이 두 줄뿐 ----------
-    static bool MicReady =>
-        MicClapDetector.Instance != null && MicClapDetector.Instance.IsRecording;
-    static float MicLevel => MicClapDetector.Instance.CurrentLevel;
-    // ----------------------------------------------------------------
+    private bool inputModeShown; // 버튼에 표시 중인 입력 방식. true면 마이크
+    private bool blockingClaps; // 박수 신호를 이 창이 막아 둔 상태인지
 
     bool InTitle => SceneManager.GetActiveScene().name == titleSceneName;
 
@@ -78,20 +60,15 @@ public class SettingsWindow : MonoBehaviour
 
         sensitivitySlider.onValueChanged.AddListener(v =>
         {
-            GameSettings.Sensitivity = v;
+            // 감도 0~100, 높을수록 작은 박수도 인식. 박수 감지기에 바로 반영됨
+            ClapCalibrationStore.Sensitivity = SensitivitySlider.SliderToScale(v / 100f);
             sensitivityValue.text = Mathf.RoundToInt(v).ToString();
         });
         bgmSlider.onValueChanged.AddListener(v => GameSettings.BgmVolume = v);
         sfxSlider.onValueChanged.AddListener(v => GameSettings.SfxVolume = v);
 
-        inputModeButton.onClick.AddListener(() =>
-        {
-            GameSettings.UseMic = !GameSettings.UseMic;
-            RefreshInputMode();
-        });
-
-        calibrateButton.onClick.AddListener(StartCalibration);
-        calibrationCloseButton.onClick.AddListener(CloseCalibration);
+        inputModeButton.onClick.AddListener(ToggleInputMode);
+        calibrateButton.onClick.AddListener(() => OpenCalibration(calibrateButton));
         continueButton.onClick.AddListener(Close);
         titleButton.onClick.AddListener(() =>
         {
@@ -103,7 +80,6 @@ public class SettingsWindow : MonoBehaviour
 
         // 방향키로 뒤에 가려진 버튼까지 이동하지 않게 범위를 제한
         LinkPair(confirmYesButton, confirmNoButton);
-        calibrationCloseButton.navigation = new Navigation { mode = Navigation.Mode.None };
     }
 
     static void LinkPair(Button left, Button right)
@@ -114,7 +90,8 @@ public class SettingsWindow : MonoBehaviour
 
     void OnDestroy()
     {
-        // 창이 열린 채 씬이 바뀌어도 게임이 멈춘 상태로 남지 않게
+        // 창이 열린 채 씬이 바뀌어도 게임이 멈추거나 박수가 막힌 상태로 남지 않게
+        if (blockingClaps) ClapInput.Blocked = false;
         if (!IsOpen) return;
         IsOpen = false;
         Time.timeScale = 1f;
@@ -140,11 +117,11 @@ public class SettingsWindow : MonoBehaviour
 
     void HandleEscape()
     {
+        if (ClapCalibration.IsOpen) return; // 캘리브레이션 화면이 떠 있는 동안은 무시
         if (!IsOpen)
         {
             if (!InTitle && !Blocked) Open();
         }
-        else if (calibrationPanel.activeSelf) CloseCalibration();
         else if (confirmPanel.activeSelf) CloseConfirm();
         else Close();
     }
@@ -155,14 +132,16 @@ public class SettingsWindow : MonoBehaviour
         if (IsOpen) return;
         IsOpen = true;
         Time.timeScale = 0f;
+        blockingClaps = true;
+        ClapInput.Blocked = true;
 
         window.SetActive(true);
-        calibrationPanel.SetActive(false);
         confirmPanel.SetActive(false);
         titleButton.gameObject.SetActive(!InTitle);
 
-        sensitivitySlider.SetValueWithoutNotify(GameSettings.Sensitivity);
-        sensitivityValue.text = Mathf.RoundToInt(GameSettings.Sensitivity).ToString();
+        float sensitivity = Mathf.Round(SensitivitySlider.ScaleToSlider(ClapCalibrationStore.Sensitivity) * 100f);
+        sensitivitySlider.SetValueWithoutNotify(sensitivity);
+        sensitivityValue.text = sensitivity.ToString();
         bgmSlider.SetValueWithoutNotify(GameSettings.BgmVolume);
         sfxSlider.SetValueWithoutNotify(GameSettings.SfxVolume);
         RefreshInputMode();
@@ -174,12 +153,21 @@ public class SettingsWindow : MonoBehaviour
     public void Close()
     {
         if (!IsOpen) return;
-        StopCalibration();
         GameSettings.Save();
         Select(null);
         window.SetActive(false);
         IsOpen = false;
         Time.timeScale = 1f;
+        StartCoroutine(AllowClaps());
+    }
+
+    // Space로 버튼을 눌러 닫은 경우, 손을 떼는 순간 박수가 나지 않도록 뗄 때까지 기다림
+    IEnumerator AllowClaps()
+    {
+        while (Input.GetKey(KeyCode.Space)) yield return null;
+        if (IsOpen) yield break;
+        blockingClaps = false;
+        ClapInput.Blocked = false;
     }
 
     void CloseConfirm()
@@ -199,9 +187,44 @@ public class SettingsWindow : MonoBehaviour
         SceneManager.LoadScene(titleSceneName);
     }
 
+    // ---------- 입력 방식, 박수 보정 ----------
+    void ToggleInputMode()
+    {
+        // 보정한 적이 없거나 마이크가 바뀌었으면 보정부터. 끝나면 보정 화면이 입력 방식도 정함
+        if (!ClapInput.MicEnabled && ClapCalibration.GetStatus() != CalibrationStatus.Optional)
+        {
+            OpenCalibration(inputModeButton);
+            return;
+        }
+        ClapInput.MicEnabled = !ClapInput.MicEnabled;
+        RefreshInputMode();
+    }
+
     void RefreshInputMode()
     {
-        inputModeText.text = GameSettings.UseMic ? "마이크" : "Space";
+        inputModeShown = ClapInput.MicEnabled;
+        inputModeText.text = inputModeShown ? "마이크" : "Space";
+    }
+
+    // 캘리브레이션 씬을 열고, 끝나면 이 창으로 돌아와 returnTo 버튼 선택
+    void OpenCalibration(Button returnTo)
+    {
+        if (!Application.CanStreamedLevelBeLoaded(ClapCalibration.SceneName))
+        {
+            Debug.LogError($"'{ClapCalibration.SceneName}' 씬이 Build Settings의 씬 목록에 없음", this);
+            return;
+        }
+        Select(null);
+        window.SetActive(false); // 캘리브레이션 화면을 가리지 않게
+        ClapCalibration.Open(_ => StartCoroutine(ReturnFromCalibration(returnTo)));
+    }
+
+    IEnumerator ReturnFromCalibration(Button returnTo)
+    {
+        window.SetActive(true);
+        RefreshInputMode();
+        yield return null; // 보정 화면에서 누른 Enter가 이 창의 버튼까지 누르지 않게
+        Select(returnTo);
     }
 
     static void Select(Selectable target)
@@ -213,127 +236,24 @@ public class SettingsWindow : MonoBehaviour
     // ---------- 마이크 레벨 ----------
     void UpdateMeter()
     {
-        bool micOn = GameSettings.UseMic && MicReady;
-        calibrateButton.interactable = micOn;
+        var detector = MicClapDetector.Instance;
+        bool micOn = ClapInput.MicEnabled && detector != null && detector.IsRecording;
+        if (inputModeShown != ClapInput.MicEnabled) RefreshInputMode(); // 마이크가 끊겨 Space로 바뀐 경우
+
         micStatus.text =
             micOn ? "금색까지 올라오면 박수로 인식돼요"
-            : GameSettings.UseMic ? "마이크를 찾을 수 없어요. 연결과 권한을 확인해 주세요"
+            : ClapInput.MicEnabled ? "게임을 시작하면 마이크가 켜져요"
+            : ClapInput.MicFailReason != null ? $"{ClapInput.MicFailReason} Space 키로 박수를 쳐요"
             : "Space 키로 박수를 쳐요";
 
-        float level = 0f;
-        if (micOn)
-        {
-            float threshold = GameSettings.ClapThreshold;
-            float loud = Mathf.Max(threshold * 1.5f, GameSettings.LoudClapPeak);
-            level = MicLevel < threshold
-                ? Mathf.InverseLerp(0f, threshold, MicLevel) * 0.5f
-                : 0.5f + Mathf.InverseLerp(threshold, loud, MicLevel) * 0.5f;
-            if (level < 0.03f) level = 0f;
-        }
+        // 금색 막대가 시작되는 높이가 실제 박수 기준값
+        float level = micOn ? MicMeterUI.LevelToHeight(detector.CurrentLevel, detector.ActiveThreshold, 0.5f) : 0f;
 
         // timeScale이 0이므로 unscaledDeltaTime 사용
         shown = micOn ? Mathf.Max(level, shown - Time.unscaledDeltaTime * 1.5f) : 0f;
 
-        int lit = Mathf.CeilToInt(shown * bars.Length);
+        int lit = MicMeterUI.HeightToBars(shown, bars.Length, bars.Length / 2);
         for (int i = 0; i < bars.Length; i++)
             bars[i].color = i >= lit ? off : i < bars.Length / 2 ? teal : gold;
-    }
-
-    // ---------- 박수 보정 ----------
-    void StartCalibration()
-    {
-        StopCalibration();
-        calibrationPanel.SetActive(true);
-        calibrationCloseText.text = "취소";
-        Select(null); // 보정 중 Space가 취소 버튼을 누르지 않게
-        calibration = StartCoroutine(Calibrate());
-    }
-
-    void StopCalibration()
-    {
-        if (calibration != null) StopCoroutine(calibration);
-        calibration = null;
-    }
-
-    void CloseCalibration()
-    {
-        StopCalibration();
-        calibrationPanel.SetActive(false);
-        Select(calibrateButton);
-    }
-
-    IEnumerator Calibrate()
-    {
-        // 1) 조용히: 주변 소음 측정 (버튼 클릭 소리가 섞이지 않게 잠깐 기다림)
-        calibrationText.text = "잠시 조용히 해주세요";
-        yield return new WaitForSecondsRealtime(0.5f);
-
-        var quiet = new List<float>();
-        for (float left = quietSeconds; left > 0f; left -= Time.unscaledDeltaTime)
-        {
-            if (!MicReady) { FinishCalibration("마이크 연결이 끊겼어요"); yield break; }
-            quiet.Add(MicLevel);
-            calibrationText.text = $"잠시 조용히 해주세요\n{Mathf.CeilToInt(left)}";
-            yield return null;
-        }
-        quiet.Sort();
-        float noise = quiet[(int)((quiet.Count - 1) * 0.95f)]; // 순간적으로 튄 값은 제외
-
-        // 2) 박수: 매번 가장 컸던 값을 기록
-        float trigger = Mathf.Max(noise * 3f, minClapLevel);
-        float deadline = Time.unscaledTime + clapTimeout;
-        var peaks = new List<float>();
-        bool armed = true, measuring = false;
-        float startedAt = 0f, peak = 0f;
-
-        while (peaks.Count < clapCount)
-        {
-            float now = Time.unscaledTime;
-            if (!MicReady) { FinishCalibration("마이크 연결이 끊겼어요"); yield break; }
-            if (now > deadline)
-            {
-                FinishCalibration("박수를 충분히 듣지 못했어요\n마이크 가까이에서 다시 해주세요\n<size=70%>이전 보정값을 그대로 사용해요</size>");
-                yield break;
-            }
-
-            float level = MicLevel;
-            if (measuring)
-            {
-                peak = Mathf.Max(peak, level);
-                if (now - startedAt >= 0.12f)
-                {
-                    peaks.Add(peak);
-                    measuring = false;
-                    armed = false;
-                }
-            }
-            else if (!armed)
-            {
-                // 소리가 가라앉아야 다음 박수로 센다 (울림을 두 번 세지 않게)
-                armed = level < trigger * 0.6f && now - startedAt > 0.25f;
-            }
-            else if (level > trigger)
-            {
-                measuring = true;
-                startedAt = now;
-                peak = level;
-            }
-
-            calibrationText.text = $"박수를 {clapCount}번 쳐주세요\n{peaks.Count} / {clapCount}";
-            yield return null;
-        }
-
-        // 3) 중간값을 내 박수 크기로 저장
-        peaks.Sort();
-        GameSettings.SaveCalibration(noise, peaks[peaks.Count / 2]);
-        FinishCalibration("보정 완료!");
-    }
-
-    void FinishCalibration(string message)
-    {
-        calibration = null;
-        calibrationText.text = message;
-        calibrationCloseText.text = "확인";
-        Select(calibrationCloseButton);
     }
 }

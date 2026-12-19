@@ -14,10 +14,6 @@ namespace CurtainCall.Clap
     {
         const float MinLightRadius = 0.01f;
 
-        static readonly int TravelId = Shader.PropertyToID("_Travel");
-        static readonly int SpacingId = Shader.PropertyToID("_Spacing");
-        static readonly int HalfWidthId = Shader.PropertyToID("_HalfWidth");
-
         [Header("크기")]
         [Tooltip("한 칸의 크기 (유니티 단위).")]
         [SerializeField, Min(0.01f)] float cellSize = 1f;
@@ -54,7 +50,7 @@ namespace CurtainCall.Clap
         [Tooltip("박수 소리를 들을 적의 레이어.")]
         [SerializeField] LayerMask enemyLayer;
 
-        readonly List<SpriteRenderer> rings = new List<SpriteRenderer>();
+        readonly List<WaveRing> rings = new List<WaveRing>();
         Coroutine lightRoutine;
 
         /// <summary>박수 세기(0.1~1) → 파동 반경(칸). 약/보통/강 사이를 이어지는 값으로 계산.</summary>
@@ -77,8 +73,7 @@ namespace CurtainCall.Clap
             StopAllCoroutines();
             lightRoutine = null;
             if (waveLight != null) waveLight.enabled = false;
-            foreach (var ring in rings)
-                if (ring != null) Destroy(ring.gameObject);
+            foreach (var ring in rings) ring.Destroy();
             rings.Clear();
         }
 
@@ -142,25 +137,14 @@ namespace CurtainCall.Clap
             var heard = new HashSet<IClapListener>();
             float totalSeconds = spreadSeconds + holdSeconds + fadeSeconds;
 
-            // Player의 크기나 좌우 뒤집기에 영향받지 않도록 자식으로 넣지 않고 위치만 따라감
-            var ring = Instantiate(ringPrefab, transform.position, Quaternion.identity);
+            var ring = new WaveRing(ringPrefab, ringPrefab.color, transform.position, maxRadius,
+                                    lineCount, lineWidth, spreadSeconds, totalSeconds);
             rings.Add(ring);
-            Color ringColor = ring.color;
-            ring.transform.localScale = Vector3.one * (maxRadius / ring.sprite.bounds.extents.x);
-
-            // 링 크기는 최대 반경으로 고정하고, 그 안에서 선만 움직임 (ClapRing 셰이더)
-            var lines = new MaterialPropertyBlock();
-            ring.GetPropertyBlock(lines);
-            lines.SetFloat(SpacingId, 1f / lineCount);
-            lines.SetFloat(HalfWidthId, lineWidth * 0.5f / Mathf.Max(maxRadius, MinLightRadius));
 
             bool spreading = true;
             for (float elapsed = 0f; elapsed < totalSeconds; elapsed += Time.deltaTime)
             {
-                ring.transform.position = transform.position;
-                lines.SetFloat(TravelId, elapsed / spreadSeconds); // 1을 넘어도 계속 늘어나 선이 멈추지 않음
-                ring.SetPropertyBlock(lines);
-                ring.color = new Color(ringColor.r, ringColor.g, ringColor.b, ringColor.a * (1f - elapsed / totalSeconds));
+                ring.Draw(transform.position, elapsed);
 
                 if (spreading)
                 {
@@ -171,7 +155,7 @@ namespace CurtainCall.Clap
             }
 
             rings.Remove(ring);
-            Destroy(ring.gameObject);
+            ring.Destroy();
         }
 
         void NotifyEnemies(float radius, Vector2 clapPosition, HashSet<IClapListener> heard)

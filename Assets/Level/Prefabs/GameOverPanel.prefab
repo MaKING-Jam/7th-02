@@ -364,7 +364,7 @@ MonoBehaviour:
   messageText: {fileID: 8773544828412067029}
   buttons: {fileID: 2878563163657492067}
   stepDelay: 0.5
-  titleScene: TitleScene
+  titleScene: Title
 --- !u!1 &3991114218049656542
 GameObject:
   m_ObjectHideFlags: 0

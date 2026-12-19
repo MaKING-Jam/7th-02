@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Level/Scenes/Title.unity
+    guid: f40fce64beb2d794daeff20c0de2f8db
+  - enabled: 1
     path: Assets/Level/Scenes/SampleScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
   - enabled: 1
@@ -14,4 +17,28 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Level/Scenes/PH-test-Scene.unity
     guid: bc7381b6769cb964a940ff33282ca728
+  - enabled: 1
+    path: Assets/Level/Scenes/Stage1_Lobby.unity
+    guid: 3d551588fcf4d9b4da1a37d010c80985
+  - enabled: 1
+    path: Assets/Level/Scenes/Stage2_Audience.unity
+    guid: 8214a31390e348740bb045c8c9d324ad
+  - enabled: 1
+    path: Assets/Level/Scenes/Stage3_Dressing.unity
+    guid: 5b9e206254128244488d2f6140369377
+  - enabled: 1
+    path: Assets/Level/Scenes/Stage4_PropRoom.unity
+    guid: 4c70c64dfad812e42a9ff65efa50e127
+  - enabled: 1
+    path: Assets/Level/Scenes/Stage5_Passage.unity
+    guid: e86066bdb214b3d4a9efd82e4d8b59c7
+  - enabled: 1
+    path: Assets/Level/Scenes/Stage6_Backstage.unity
+    guid: 035ce99fa0088b645baeaf6b59816584
+  - enabled: 1
+    path: Assets/Level/Scenes/Stage7_MainStage.unity
+    guid: 8a1be68a950425640adb3a8415ce7299
+  - enabled: 1
+    path: Assets/Level/Scenes/Prologue.unity
+    guid: 8d53772db8865b244896bdb6c8c7efeb
   m_configObjects: {}
