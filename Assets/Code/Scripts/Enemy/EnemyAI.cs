@@ -10,12 +10,18 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 public class EnemyAI : MonoBehaviour, IClapListener
 {
-    private enum State { Idle, GoToClap, Chase }
+    private enum State { Idle, GoToClap, Chase, GoToStage, Stopped }
 
     [Tooltip("박수 위치로 갈 때와 플레이어를 쫓을 때의 속도 (1초에 움직이는 칸). 플레이어(3)보다 느리게 설정.")]
     [SerializeField, Min(0f)] private float chaseSpeed = 2.2f;
     [Tooltip("플레이어를 쫓는 거리 (칸, 서로의 중심 기준). 가장 약한 파동(3)보다 훨씬 작게 설정. 이 안에 들어오면 박수가 없어도 추격, 벗어나면 중단.")]
     [SerializeField, Min(0f)] private float chaseRange = 1.5f;
+    [Header("스테이지 7 무대 연출")]
+    [Tooltip("이 영역 안에 적의 중심이 들어오면 무대 연출 시작.")]
+    [SerializeField] private Collider2D stageArea;
+    [Tooltip("무대에 올라온 뒤 이동해서 멈출 위치.")]
+    [SerializeField] private Transform stagePoint;
+
 
     private Rigidbody2D rb;
     private Transform player;
@@ -37,6 +43,8 @@ public class EnemyAI : MonoBehaviour, IClapListener
     /// <summary>파동이 닿았을 때 ClapWave에서 호출. 추격 중이면 계속 추격.</summary>
     public void OnHearClap(Vector2 clapPosition)
     {
+        if (state == State.GoToStage || state == State.Stopped) return;
+
         if (state == State.Chase) return;
         clapPoint = clapPosition;
         state = State.GoToClap;
@@ -44,6 +52,20 @@ public class EnemyAI : MonoBehaviour, IClapListener
 
     private void FixedUpdate()
     {
+        if (state == State.Stopped) return;
+
+        if (state == State.GoToStage)
+        {
+            if (MoveTo(stagePoint.position)) state = State.Stopped;
+            return;
+        }
+
+        if (stageArea != null && stagePoint != null && stageArea.OverlapPoint(rb.position))
+        {
+            state = State.GoToStage;
+            return;
+        }
+
         if (IsPlayerNear())
         {
             state = State.Chase;
