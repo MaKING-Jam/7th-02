@@ -63,6 +63,7 @@ public class FinalLetter : MonoBehaviour
 
 
         if (LetterUI.I != null) LetterUI.I.Show(title, body);
+        else LetterDialogue.Show(title, body); // 스테이지에서는 대사창으로 보여 줌
         Destroy(gameObject);
     }
 }
