@@ -18773,7 +18773,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1fe8b0d775a7774b8b30fe448ba4619, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  nextScene: Stage1_Lobby
+  nextScene: Title
+  gameClear: {fileID: 3145989871414346976, guid: 026739884452d694dac5ea2c4607ab8c, type: 3}
   gaugeRoot: {fileID: 861769949}
   gaugeFill: {fileID: 861769948}
   clapAmount: 0.1

@@ -14445,6 +14445,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   nextScene: Stage4_PropRoom
+  gameClear: {fileID: 3145989871414346976, guid: 026739884452d694dac5ea2c4607ab8c, type: 3}
   gaugeRoot: {fileID: 1946605822}
   gaugeFill: {fileID: 1946605821}
   clapAmount: 0.1
