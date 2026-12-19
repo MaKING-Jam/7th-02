@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using CurtainCall.Clap;
+using TMPro;
 
 public class Exit : MonoBehaviour
 {
@@ -20,10 +21,12 @@ public class Exit : MonoBehaviour
     [SerializeField] private Image gaugeFill;             //채워지는 부분
     [SerializeField] private float clapAmount = 0.08f;    //박수 1번에 오르는 양
     [SerializeField] private float decayPerSecond = 0.2f; //1초에 줄어드는 양
-
-    [Header("성공 표시")]
-    [SerializeField] private GameObject successText;
-    [SerializeField] private float successTime = 1f;      // 표시 시간(초)
+    
+    [Header("안내 문구")]
+    [SerializeField] private TMP_Text messageText;                     // 게이지 위 문구
+    [SerializeField] private string guideMessage = "박수갈채를 치세요!";  // 게이지 중 문구
+    [SerializeField] private string successMessage = "성공!";           // 성공 문구
+    [SerializeField] private float successTime = 1f;                   // 성공 문구 표시 시간(초)
 
     private PlayerMovement player;
     private float gauge;
@@ -33,7 +36,7 @@ public class Exit : MonoBehaviour
     private void Start()
     {
         gaugeRoot.SetActive(false);
-        successText.SetActive(false);
+        messageText.gameObject.SetActive(false);
     }
 
     private void OnTriggerEnter2D(Collider2D c)
@@ -50,6 +53,9 @@ public class Exit : MonoBehaviour
         gauge = 0f;
         gaugeFill.fillAmount = 0f;
         gaugeRoot.SetActive(true);
+
+        messageText.text = guideMessage;
+        messageText.gameObject.SetActive(true);
 
         isClapping = true;
         ClapInput.OnClap += HandleClap;   // 박수 신호 받기 시작
@@ -95,28 +101,26 @@ public class Exit : MonoBehaviour
         // 성공한 뒤에는 적에게 맞지 않게 함
         if (player != null && player.TryGetComponent(out Rigidbody2D body)) body.simulated = false;
 
-        successText.SetActive(true);
+        messageText.text = successMessage;
         yield return new WaitForSeconds(successTime);
-        successText.SetActive(false);
-        
-        string scene = nextScene;
-        bool toEnding = isFinalExit && TryGetEnding(out scene);
+        messageText.gameObject.SetActive(false);
 
-        if (gameClear != null) Instantiate(gameClear).Play(scene, toEnding ? "엔딩 보기" : null);
+        string scene = isFinalExit ? GetEndingScene() : nextScene;
+
+        if (gameClear != null) Instantiate(gameClear).Play(scene);
         else SceneManager.LoadScene(scene);   // 다음 씬으로
     }
 
     // 진엔딩 조건은 GameManager.CanSeeTrueEnding 참고. 엔딩 씬이 아직 없으면 nextScene으로 감
-    private bool TryGetEnding(out string scene)
+    private string GetEndingScene()
     {
         bool isTrueEnding = GameManager.I != null && GameManager.I.CanSeeTrueEnding;
-        scene = isTrueEnding ? trueEndingScene : normalEndingScene;
+        string scene = isTrueEnding ? trueEndingScene : normalEndingScene;
         Debug.Log($"[Exit] 엔딩: {(isTrueEnding ? "진엔딩" : "노말 엔딩")}");
-        if (Application.CanStreamedLevelBeLoaded(scene)) return true;
+        if (Application.CanStreamedLevelBeLoaded(scene)) return scene;
 
         Debug.LogWarning($"[Exit] 엔딩 씬 '{scene}'이 Build Settings에 없어 '{nextScene}'으로 이동");
-        scene = nextScene;
-        return false;
+        return nextScene;
     }
 
     private void StopEnemies()

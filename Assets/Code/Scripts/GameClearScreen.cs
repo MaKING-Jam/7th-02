@@ -7,7 +7,7 @@ using CurtainCall.Clap;
 
 /// <summary>
 /// 스테이지 클리어 연출. Exit가 GameClear 프리팹을 만들고 Play를 부르면 시작.
-/// 막 내려옴 → "다음 무대" 버튼 → 다음 씬 → 막 올라가며 검은 화면에 제목 표시 → 제목이 사라지면 무대가 보이고 조작 시작.
+/// 막 내려옴 → 잠시 멈춤 → 다음 씬 → 막 올라가며 검은 화면에 제목 표시 → 제목이 사라지면 무대가 보이고 조작 시작.
 /// 막이 씬 전환을 덮어야 하므로 씬이 바뀌어도 남아 있다가, 연출이 끝나면 스스로 사라짐.
 /// 연출 중에는 시간을 멈춰 플레이어, 적, 벽이 움직이지 않게 함.
 /// </summary>
@@ -17,18 +17,13 @@ public class GameClearScreen : MonoBehaviour
     [SerializeField] private RectTransform curtain;
     [SerializeField] private float curtainDownTime = 1f;    //내려오는 시간(초)
     [SerializeField] private float curtainUpTime = 1.5f;    //올라가는 시간(초)
+    [SerializeField] private float curtainHoldTime = 1f;
     [SerializeField] private AudioSource curtainSound;      //막이 내려오고 올라갈 때 나는 소리
-
-    [Header("다음 무대 버튼")]
-    [SerializeField] private Button nextButton;
-    [SerializeField] private float buttonDelay = 0.5f;      //막이 내려온 뒤 버튼이 나오기까지(초)
-    [SerializeField] private string titleScene = "Title";   //마지막 스테이지 다음에 가는 타이틀 씬 이름
-    [SerializeField] private string titleButtonLabel = "타이틀 화면으로"; //타이틀로 갈 때의 버튼 글자
 
     [Header("새 스테이지 제목")]
     [SerializeField] private TMP_Text titleText;
     [SerializeField] private Image backdrop;                //제목 뒤의 검은 배경. 중앙의 Player와 글자가 겹치지 않게 가림
-    [SerializeField] private float titleDelay = 0.5f;       //막이 올라가기 시작한 뒤 제목이 나오기까지(초)
+    [SerializeField] private float titleDelay = 0f;       //막이 올라가기 시작한 뒤 제목이 나오기까지(초)
     [SerializeField] private float titleFadeTime = 0.5f;    //나타나고 사라지는 시간(초)
     [SerializeField] private float titleHoldTime = 1.5f;    //제목이 보이는 시간(초)
 
@@ -36,17 +31,13 @@ public class GameClearScreen : MonoBehaviour
     private bool clicked;
     private bool frozen;
 
-    public void Play(string nextSceneName, string buttonLabel = null)
+    public void Play(string nextSceneName)
     {
         nextScene = nextSceneName;
         DontDestroyOnLoad(gameObject);
         SceneManager.sceneLoaded += HandleSceneLoaded;
         Freeze();
 
-        if (nextScene == titleScene) buttonLabel = titleButtonLabel;
-        if (buttonLabel != null) nextButton.GetComponentInChildren<TMP_Text>(true).text = buttonLabel;
-        nextButton.gameObject.SetActive(false);
-        nextButton.onClick.AddListener(() => clicked = true);
         SetTitleAlpha(0f);
         backdrop.gameObject.SetActive(false);
         StartCoroutine(PlaySequence());
@@ -56,10 +47,7 @@ public class GameClearScreen : MonoBehaviour
     {
         // 1. 막이 내려오고 버튼 표시
         yield return MoveCurtain(1f, 0f, curtainDownTime);
-        yield return new WaitForSecondsRealtime(buttonDelay);
-        nextButton.gameObject.SetActive(true);
-        yield return new WaitUntil(() => clicked);
-        nextButton.gameObject.SetActive(false);
+        yield return new WaitForSecondsRealtime(curtainHoldTime);
 
         // 2. 막 뒤에서 다음 씬으로 바꿈
         yield return SceneManager.LoadSceneAsync(nextScene);
@@ -70,17 +58,18 @@ public class GameClearScreen : MonoBehaviour
         if (stageTitle != null)
         {
             titleText.text = stageTitle.Title;
-            backdrop.gameObject.SetActive(true);
+            backdrop.gameObject.SetActive(true);   // 막이 올라가도 무대 대신 검은 화면이 보이게
         }
-        var curtainUp = StartCoroutine(MoveCurtain(0f, 1f, curtainUpTime));
+
+        yield return MoveCurtain(0f, 1f, curtainUpTime);   // 막이 끝까지 올라갈 때까지 기다림
+
         if (stageTitle != null) // 타이틀 씬에는 스테이지 제목이 없음
         {
             yield return new WaitForSecondsRealtime(titleDelay);
             yield return FadeTitle(0f, 1f);
             yield return new WaitForSecondsRealtime(titleHoldTime);
-            yield return FadeTitle(1f, 0f, true);
+            yield return FadeTitle(1f, 0f, true);   // 제목과 검은 배경이 함께 사라지며 무대 등장
         }
-        yield return curtainUp;
 
         // 4. 조작 시작. Space를 떼는 순간 박수가 나지 않도록 뗄 때까지 기다림
         while (Input.GetKey(KeyCode.Space)) yield return null;
