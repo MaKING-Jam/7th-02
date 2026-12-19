@@ -124,7 +124,7 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1, y: 1}
+    oldSize: {x: 1.6, y: 1.6}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -173,7 +173,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   chaseSpeed: 2
-  chaseRange: 3
+  chaseRange: 5
   directionSprites:
   - {fileID: 21300000, guid: 6d576ab7bde5d5043a30c3c9951e3595, type: 3}
   - {fileID: 21300000, guid: bdb307aae8bc2c74d93f9fc1b368af00, type: 3}
@@ -183,6 +183,9 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 342b276af33aa444a996b8edbef07112, type: 3}
   - {fileID: 21300000, guid: 43183480e112a4746913e553630f764f, type: 3}
   - {fileID: 21300000, guid: 282d238ed66f50348b437b5e7d3fd5ed, type: 3}
+  stageArea: {fileID: 0}
+  stagePoint: {fileID: 0}
+  ghostId: 0
 --- !u!114 &5096182734401957726
 MonoBehaviour:
   m_ObjectHideFlags: 0
