@@ -1521,10 +1521,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   size: {x: 11, y: 2}
   speed: 2
-  axis: 1
-  startRightOrUp: 0
   wallTile: {fileID: 11400000, guid: ef3fffaba6919824480b7eb6e76d18d5, type: 2}
   painted: {x: 11, y: 2}
+  axis: 1
+  startRightOrUp: 0
 --- !u!61 &1266824984
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -2034,6 +2034,107 @@ MonoBehaviour:
   size: {x: 2, y: 9}
   syncedPosition: {x: 5, y: 15}
   syncedSize: {x: 2, y: 9}
+--- !u!1001 &1452660408
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3187221744944615101, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_Name
+      value: StageTitle
+      objectReference: {fileID: 0}
+    - target: {fileID: 5445053106606407737, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_text
+      value: "ACT 6 \uBC31\uC2A4\uD14C\uC774\uC9C0"
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921889163133060757, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7f01cb1a4af47e44aa4be402c9df3f31, type: 3}
 --- !u!1 &1452969890
 GameObject:
   m_ObjectHideFlags: 0
@@ -11872,10 +11973,10 @@ Tilemap:
   m_AnimatedTiles: {}
   m_TileAssetArray:
   - m_RefCount: 950
-    m_Data: {fileID: 11400000, guid: 99b22d2260a438141bcae7e1d4020310, type: 2}
+    m_Data: {fileID: 11400000, guid: df0570dc75ca5a042a1bb3fbf79c4b0b, type: 2}
   m_TileSpriteArray:
   - m_RefCount: 950
-    m_Data: {fileID: 21300000, guid: e886952d98e43794e8dee2c20a3446b0, type: 3}
+    m_Data: {fileID: 21300000, guid: ce9be97866d6f014eb24cd37007e3211, type: 3}
   m_TileMatrixArray:
   - m_RefCount: 950
     m_Data:
@@ -15110,7 +15211,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   wallTile: {fileID: 11400000, guid: ef3fffaba6919824480b7eb6e76d18d5, type: 2}
   floorMap: {fileID: 1540838550}
-  floorTile: {fileID: 11400000, guid: 99b22d2260a438141bcae7e1d4020310, type: 2}
+  floorTile: {fileID: 11400000, guid: df0570dc75ca5a042a1bb3fbf79c4b0b, type: 2}
   painted:
   - x: 0
     y: 24
@@ -15396,10 +15497,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   size: {x: 7, y: 2}
   speed: 2
-  axis: 1
-  startRightOrUp: 1
   wallTile: {fileID: 11400000, guid: ef3fffaba6919824480b7eb6e76d18d5, type: 2}
   painted: {x: 7, y: 2}
+  axis: 1
+  startRightOrUp: 1
 --- !u!61 &2011627243
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -15747,3 +15848,4 @@ SceneRoots:
   - {fileID: 1713227637}
   - {fileID: 1971686478}
   - {fileID: 1000402719}
+  - {fileID: 1452660408}

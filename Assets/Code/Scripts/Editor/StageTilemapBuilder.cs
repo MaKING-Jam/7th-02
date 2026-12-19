@@ -10,7 +10,7 @@ using UnityEngine.Tilemaps;
 public class StageTilemapBuilder : EditorWindow
 {
     const string WallTilePath = "Assets/Level/Tiles/AutoWall.asset";
-    const string FloorTilePath = "Assets/Level/Tiles/floor_floor_night_32x32.asset";
+    const string FloorTilePath = "Assets/Level/Tiles/floor_black.asset";
 
     TextAsset csv;
 
