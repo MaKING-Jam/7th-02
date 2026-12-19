@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
+using CurtainCall.Clap;
 
 public class DialogueUI : MonoBehaviour
 {
@@ -11,11 +12,19 @@ public class DialogueUI : MonoBehaviour
 
     private int lineIndex;
     private bool isTyping;
+    private bool isClosing;
     private Coroutine typingCoroutine;
+
+    private PlayerMovement lockedPlayer;
+    private readonly List<KeyboardClapSource> lockedKeyboards = new List<KeyboardClapSource>();
+    private MicClapDetector lockedMic;
 
     void OnEnable()
     {
+        LockInput();
+
         lineIndex = 0;
+        isClosing = false;
 
         if (lines.Length == 0)
         {
@@ -26,8 +35,20 @@ public class DialogueUI : MonoBehaviour
         ShowLine();
     }
 
+    void OnDisable()
+    {
+        UnlockInput();
+    }
+
     void Update()
     {
+        if (isClosing)
+        {
+            if (!Input.anyKey)
+                gameObject.SetActive(false);
+            return;
+        }
+
         if (!Input.anyKeyDown) return;
 
         if (isTyping)
@@ -43,7 +64,7 @@ public class DialogueUI : MonoBehaviour
             if (lineIndex < lines.Length)
                 ShowLine();
             else
-                gameObject.SetActive(false);
+                isClosing = true;
         }
     }
 
@@ -69,4 +90,53 @@ public class DialogueUI : MonoBehaviour
 
         isTyping = false;
     }
+
+    void LockInput()
+    {
+        PlayerMovement movement = FindObjectOfType<PlayerMovement>();
+        if (movement != null && movement.enabled)
+        {
+            movement.enabled = false;
+            lockedPlayer = movement;
+        }
+
+        foreach (KeyboardClapSource keyboard in FindObjectsOfType<KeyboardClapSource>())
+        {
+            if (keyboard.enabled)
+            {
+                keyboard.enabled = false;
+                lockedKeyboards.Add(keyboard);
+            }
+        }
+
+        MicClapDetector mic = MicClapDetector.Instance;
+        if (mic != null && mic.enabled)
+        {
+            mic.enabled = false;
+            lockedMic = mic;
+        }
+    }
+
+    void UnlockInput()
+    {
+        if (lockedPlayer != null)
+        {
+            lockedPlayer.enabled = true;
+            lockedPlayer = null;
+        }
+
+        foreach (KeyboardClapSource keyboard in lockedKeyboards)
+        {
+            if (keyboard != null)
+                keyboard.enabled = true;
+        }
+        lockedKeyboards.Clear();
+
+        if (lockedMic != null)
+        {
+            lockedMic.enabled = true;
+            lockedMic = null;
+        }
+    }
+
 }
