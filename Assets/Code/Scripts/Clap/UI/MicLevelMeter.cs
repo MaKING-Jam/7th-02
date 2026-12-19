@@ -52,7 +52,6 @@ namespace CurtainCall.Clap
             threshold = clapThreshold;
         }
 
-        /// <summary>소리 크기(0~1) → 막대 위치(0~1). 데시벨 눈금.</summary>
         /// <summary>박수로 인정됐을 때 막대를 잠깐 번쩍이게 함.</summary>
         public void Flash() => flashUntil = Time.unscaledTime + clapFlashSeconds;
 
@@ -66,6 +65,7 @@ namespace CurtainCall.Clap
             if (readFromDetector) Flash();
         }
 
+        /// <summary>소리 크기(0~1) → 막대 위치(0~1). 데시벨 눈금.</summary>
         public static float ToPosition(float value, float minDb)
         {
             if (value <= 0f) return 0f;

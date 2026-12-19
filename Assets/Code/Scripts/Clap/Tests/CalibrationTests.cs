@@ -44,7 +44,7 @@ namespace CurtainCall.Clap.Tests
             AssertNear(0.01f, session.NoiseFloor, 0.002f);
             AssertNear(0.15f * 0.7f, session.Result.Threshold, 0.01f);   // 작은 박수 × 0.7
             AssertNear(0.6f, session.Result.LoudMedian, 0.03f);          // 큰 박수 크기
-            AssertNear((float)Math.Pow(4, 0.7), session.Result.LoudAverage / session.Result.SoftAverage, 0.35f); // 작은 박수에서 큰 박수(4배)까지 70% 지점
+            AssertNear(4f, session.Result.LoudAverage / session.Result.SoftAverage, 0.5f); // 큰 박수는 작은 박수의 4배
             Assert.That(session.Result.SoftAverage, Is.InRange(0.02f, 0.06f));
             Assert.That(session.Result.Threshold, Is.GreaterThan(session.NoiseFloor * 2f));
         }
@@ -96,6 +96,29 @@ namespace CurtainCall.Clap.Tests
 
             Assert.AreEqual((int)Step.ClapTimeout, (int)session.CurrentStep);
             Assert.AreEqual((int)Step.SoftClaps, (int)session.TimedOutStep);
+        }
+
+        [Test]
+        public void LoudStepTimeout_InQuietRoom_IsNotNoisy()
+        {
+            // 작은 박수를 세게 쳐서 세는 기준이 올라가도, 주변이 조용하면 시끄럽다고 안내하지 않음
+            var session = NewSession();
+            Feed(session, new Signal(15.5).Clap(3.5, 0.8f).Clap(4.0, 0.8f).Clap(4.5, 0.8f).Data);
+
+            Assert.AreEqual((int)Step.ClapTimeout, (int)session.CurrentStep);
+            Assert.AreEqual((int)Step.LoudClaps, (int)session.TimedOutStep);
+            Assert.That(session.CountingThreshold, Is.GreaterThan(0.3));
+            Assert.IsFalse(session.NoiseIsHigh);
+        }
+
+        [Test]
+        public void Timeout_InNoisyRoom_IsNoisy()
+        {
+            var session = NewSession();
+            Feed(session, new Signal(14.0, noiseAmplitude: 0.12f).Data);
+
+            Assert.AreEqual((int)Step.ClapTimeout, (int)session.CurrentStep);
+            Assert.IsTrue(session.NoiseIsHigh);
         }
 
         [Test]
@@ -185,6 +208,37 @@ namespace CurtainCall.Clap.Tests
         }
 
         [Test]
+        public void HardSoftClaps_DoNotBlockLoudClaps()
+        {
+            // 실제 기록: 작은 박수를 세게 쳐서 큰 박수 기준이 0.744까지 올라가 큰 박수가 안 세어짐
+            var signal = new Signal(7.0)
+                .Clap(3.5, 0.765f).Clap(4.0, 0.744f).Clap(4.5, 0.344f)
+                .Clap(5.0, 0.7f).Clap(5.5, 0.7f).Clap(6.0, 0.7f);
+            var session = NewSession();
+            Feed(session, signal.Data);
+
+            AssertNear(0.744f * 0.5f, session.CountingThreshold, 0.02f);
+            Assert.AreEqual(3, session.LoudClaps.Count);
+        }
+
+        [Test]
+        public void NoiseCountedAsSoftClap_DoesNotLowerLoudStep()
+        {
+            // 실제 기록: 잡음(0.034)이 세 번째 작은 박수로 세어짐
+            var signal = new Signal(7.5)
+                .Clap(3.5, 0.525f).Clap(4.0, 1.276f).Clap(4.5, 0.034f)
+                .Clap(5.0, 0.1f)                                    // 큰 박수 단계의 잡음
+                .Clap(5.5, 1.5f).Clap(6.0, 1.5f).Clap(6.5, 1.5f);
+            var session = NewSession();
+            Feed(session, signal.Data);
+
+            AssertNear(0.525f * 0.5f, session.CountingThreshold, 0.02f);
+            Assert.AreEqual(3, session.LoudClaps.Count);
+            foreach (var clap in session.LoudClaps)
+                Assert.That(clap.Peak, Is.GreaterThan(1.0), "잡음이 큰 박수로 세어짐");
+        }
+
+        [Test]
         public void CurrentLevel_IsLoudestInLastFeed()
         {
             var session = NewSession();
@@ -219,20 +273,16 @@ namespace CurtainCall.Clap.Tests
             return claps;
         }
 
-        /// <summary>작은 박수 중간값에서 큰 박수 중간값까지 70% 지점 (비율 기준).</summary>
-        static float Reach(float softMedian, float loudMedian) =>
-            softMedian * (float)Math.Pow(loudMedian / softMedian, CalibrationSession.DefaultLoudReach);
-
         [Test]
-        public void Compute_UnevenSoftClaps_UsesSoftest()
+        public void Compute_UnevenSoftClaps_ThresholdFromSoftest_StrengthFromMedian()
         {
             // 실제 기록: 작은 박수 0.751, 0.303, 0.833 → 가장 작은 0.303도 인식되게
             var r = CalibrationSession.Compute(0.005f, 0.005f,
                 Claps(new[] { 0.751f, 0.303f, 0.833f }, new[] { 0.15f, 0.06f, 0.17f }),
                 Claps(new[] { 1.221f, 1.384f, 1.674f }, new[] { 0.3f, 0.35f, 0.45f }));
             AssertNear(0.303f * 0.7f, r.Threshold, 1e-4f);
-            AssertNear(0.06f, r.SoftAverage, 1e-4f);              // 가장 약한 작은 박수
-            AssertNear(Reach(0.15f, 0.35f), r.LoudAverage, 1e-4f);
+            AssertNear(0.15f, r.SoftAverage, 1e-4f);
+            AssertNear(0.35f, r.LoudAverage, 1e-4f);
         }
 
         [Test]
@@ -244,7 +294,7 @@ namespace CurtainCall.Clap.Tests
                 Claps(new[] { 1f, 1f, 1f }, new[] { 0.3f, 0.32f, 0.28f }));
             Assert.IsFalse(r.RangeTooNarrow);
             AssertNear(0.1f, r.SoftAverage, 1e-4f);
-            AssertNear(Reach(0.1f, 0.3f), r.LoudAverage, 1e-4f);
+            AssertNear(0.3f, r.LoudAverage, 1e-4f);
         }
 
         [Test]
@@ -259,26 +309,30 @@ namespace CurtainCall.Clap.Tests
             AssertNear(r.Threshold, wide.Threshold, 1e-6f);
         }
 
-        [Test]
-        public void Compute_RealLog_LoudClapNeedNotBeFullForce()
+        // 실제 기록 3회의 평균 크기. 앞 3개 작은 박수, 뒤 3개 큰 박수
+        [TestCase(0.057f, 0.064f, 0.039f, 0.446f, 0.594f, 0.597f)]
+        [TestCase(0.103f, 0.054f, 0.018f, 0.347f, 0.269f, 0.392f)]
+        [TestCase(0.086f, 0.079f, 0.191f, 0.333f, 0.388f, 0.448f)]
+        public void Compute_RealLog_SoftAndLoudStrengthsAreApart(float s1, float s2, float s3, float l1, float l2, float l3)
         {
-            // 실제 기록: 작은 박수 0.057, 0.064, 0.039 / 큰 박수 0.446, 0.594, 0.597 (평균 크기)
+            var soft = new[] { s1, s2, s3 };
+            var loud = new[] { l1, l2, l3 };
             var r = CalibrationSession.Compute(0.01f, 0.013f,
-                Claps(new[] { 0.25f, 0.422f, 0.17f }, new[] { 0.057f, 0.064f, 0.039f }),
-                Claps(new[] { 1.731f, 1.851f, 1.817f }, new[] { 0.446f, 0.594f, 0.597f }));
+                Claps(new[] { 0.3f, 0.3f, 0.3f }, soft), Claps(new[] { 1.7f, 1.7f, 1.7f }, loud));
             var settings = new ClapAnalyzerSettings { softClapAverage = r.SoftAverage, loudClapAverage = r.LoudAverage };
             var analyzer = new ClapAnalyzer(settings, Rate);
 
-            Assert.That(analyzer.AverageToStrength(0.446f), Is.EqualTo(1f).Within(1e-5), "큰 박수 중 가장 약한 것도 1.0");
-            Assert.That(analyzer.AverageToStrength(0.3f), Is.EqualTo(1f).Within(1e-5), "큰 박수의 절반 정도면 1.0");
-            Assert.That(analyzer.AverageToStrength(0.057f), Is.InRange(0.15f, 0.4f), "보통 작은 박수는 0.1보다 조금 큼");
+            foreach (float average in soft)
+                Assert.That(analyzer.AverageToStrength(average), Is.LessThan(0.6f), "작은 박수 세기가 너무 높음");
+            foreach (float average in loud)
+                Assert.That(analyzer.AverageToStrength(average), Is.GreaterThan(0.85f), "큰 박수 세기가 너무 낮음");
         }
 
         [Test]
-        public void Compute_LoudReachOne_UsesLoudMedian()
+        public void Compute_LowerLoudReach_LowersFullStrengthLevel()
         {
-            var r = CalibrationSession.Compute(0.01f, 0f, Claps(0.1f, 0.1f, 0.1f), Claps(0.5f, 0.5f, 0.5f), loudReach: 1f);
-            AssertNear(0.125f, r.LoudAverage, 1e-4f);
+            var r = CalibrationSession.Compute(0.01f, 0f, Claps(0.1f, 0.1f, 0.1f), Claps(0.5f, 0.5f, 0.5f), loudReach: 0.7f);
+            AssertNear(0.025f * (float)Math.Pow(5, 0.7), r.LoudAverage, 1e-4f); // 작은 박수에서 큰 박수(5배)까지 70% 지점
         }
 
         [Test]
@@ -294,7 +348,7 @@ namespace CurtainCall.Clap.Tests
             var r = CalibrationSession.Compute(0.01f, 0f, Claps(0.1f, 0.1f, 0.1f), Claps(0.5f, 0.5f, 0.5f));
             AssertNear(0.07f, r.Threshold, 1e-4f);
             AssertNear(0.025f, r.SoftAverage, 1e-4f);
-            AssertNear(Reach(0.025f, 0.125f), r.LoudAverage, 1e-4f);
+            AssertNear(0.125f, r.LoudAverage, 1e-4f);
             Assert.IsFalse(r.RangeTooNarrow);
         }
 
@@ -319,7 +373,7 @@ namespace CurtainCall.Clap.Tests
             var r = CalibrationSession.Compute(0.01f, 0f, Claps(0.1f, 0.9f, 0.1f), Claps(0.5f, 0.5f, 0.05f));
             AssertNear(0.07f, r.Threshold, 1e-4f);
             AssertNear(0.025f, r.SoftAverage, 1e-4f);
-            AssertNear(Reach(0.025f, 0.125f), r.LoudAverage, 1e-4f);
+            AssertNear(0.125f, r.LoudAverage, 1e-4f);
         }
 
         // ---------- 캘리브레이션 필요 여부 ----------

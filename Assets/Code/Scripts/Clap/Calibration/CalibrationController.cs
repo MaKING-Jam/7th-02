@@ -46,7 +46,6 @@ namespace CurtainCall.Clap
         Action secondaryAction;
         bool previousBlocked;
         bool finished;
-        bool saved;
         float lastSampleTime;
         string testClapText;
         CalibrationSession.Step? loggedStep;
@@ -214,7 +213,6 @@ namespace CurtainCall.Clap
         {
             if (!EnsureMic()) return;
             page = Page.Measuring;
-            saved = false;
             testClapText = null;
             session = new CalibrationSession(settings, stream.SampleRate, options);
             session.TestClapHeard += strength =>
@@ -256,7 +254,13 @@ namespace CurtainCall.Clap
             if (step == CalibrationSession.Step.Noise) return;
             Debug.Log($"[Clap] 캘리브레이션 단계 {step}: 평소 소음 {session.NoiseFloor:0.000}, 튀는 소음 {session.NoisePeak:0.000}, " +
                       $"박수 세는 기준 {session.CountingThreshold:0.000}");
+            if (step == CalibrationSession.Step.Done)
+                Debug.Log($"[Clap] 캘리브레이션 결과 (완료를 누르면 저장): {Describe(session.Result)}");
         }
+
+        static string Describe(CalibrationResult r) =>
+            $"기준값 {r.Threshold:0.000}, 평균 크기 작게 {r.SoftAverage:0.000} / 크게 {r.LoudAverage:0.000}, " +
+            $"평소 소음 {r.NoiseFloor:0.000}, 튀는 소음 {r.NoisePeak:0.000}, 작은 박수 {r.SoftMedian:0.000}, 큰 박수 {r.LoudMedian:0.000}";
 
         void RefreshMeasuring()
         {
@@ -287,11 +291,10 @@ namespace CurtainCall.Clap
 
                 case CalibrationSession.Step.Done:
                     markerThreshold = session.Result.Threshold;
-                    if (!saved) SaveResult();
                     string doneBody = testClapText ?? "한 번 더 쳐 보세요. 박수 세기를 보여 드려요.";
                     SetTexts("인식 완료", doneBody,
                              $"작게 {session.SoftClaps.Count} / {options.softClaps}  ·  크게 {session.LoudClaps.Count} / {options.loudClaps}");
-                    SetButtons("완료 (Enter)", () => FinishWith(micEnabled: true), "다시 하기", StartSession);
+                    SetButtons("완료 (Enter)", SaveAndFinish, "다시 하기", StartSession);
                     break;
 
                 case CalibrationSession.Step.ClapTimeout:
@@ -330,13 +333,13 @@ namespace CurtainCall.Clap
             return sb.ToString();
         }
 
-        void SaveResult()
+        // "완료"를 눌렀을 때만 저장. 그냥 나가거나 다시 하면 이전 저장값 유지
+        void SaveAndFinish()
         {
             var r = session.Result;
             ClapCalibrationStore.SaveCalibration(r.Threshold, r.SoftAverage, r.LoudAverage, r.NoiseFloor, MicrophoneStream.DefaultDeviceName);
-            saved = true;
-            Debug.Log($"[Clap] 캘리브레이션 저장: 기준값 {r.Threshold:0.000}, 평균 크기 작게 {r.SoftAverage:0.000} / 크게 {r.LoudAverage:0.000}, 평소 소음 {r.NoiseFloor:0.000}, 튀는 소음 {r.NoisePeak:0.000}, " +
-                      $"작은 박수 {r.SoftMedian:0.000}, 큰 박수 {r.LoudMedian:0.000}");
+            Debug.Log($"[Clap] 캘리브레이션 저장: {Describe(r)}");
+            FinishWith(micEnabled: true);
         }
 
         // ---------- 끝내기 ----------

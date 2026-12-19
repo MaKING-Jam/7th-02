@@ -697,6 +697,7 @@ MonoBehaviour:
     softClaps: 3
     loudClaps: 3
     clapTimeoutSeconds: 10
+    loudReach: 1
   quickCheckSeconds: 1
   nextSceneName: ceb-ClapTest
   titleText: {fileID: 1092932087}

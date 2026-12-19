@@ -57,7 +57,7 @@ namespace CurtainCall.Clap
 
     /// <summary>
     /// 캘리브레이션 진행: 소음 재기 → 작은 박수 → 큰 박수 → 결과 계산.
-    /// 박수 세기는 기존 박수 판단(ClapAnalyzer)에 임시 기준값만 넣어 재사용. 짧은 소리 규칙, 0.2초 간격 규칙 그대로.
+    /// 박수 세기는 기존 박수 판단(ClapAnalyzer)에 임시 기준값만 넣어 재사용. 짧은 소리 규칙, 0.1초 간격 규칙 그대로.
     /// 임시 기준값은 평소 소음과 튀는 소음 둘 다보다 위로 잡음. 키보드, 컵 소리 같은 짧은 잡음이 박수로 세어지지 않게 함.
     /// 시간은 샘플 개수로 계산. 샘플을 몇 개씩 나눠 넣어도 결과 동일. Unity 없이 테스트 가능.
     /// </summary>
@@ -79,9 +79,10 @@ namespace CurtainCall.Clap
         const float NoiseFloorMargin = 2f;      // 기준값은 평소 소음의 2배 이상
         const float NoisePeakMargin = 1.5f;     // 기준값은 튀는 소음의 1.5배 이상
         const float CountingNoiseMargin = 3f;   // 박수 셀 때는 평소 소음의 3배 이상
+        const float LoudCountingRatio = 0.5f;   // 큰 박수 셀 때는 작은 박수 중간값의 절반 이상
         const float MinRangeRatio = 1.3f;       // 큰 박수 평균 크기가 작은 박수의 1.3배는 돼야 함
         const float MinAverage = 0.001f;        // 세기 기준 평균 크기 최소값
-        public const float DefaultLoudReach = 0.7f;
+        public const float DefaultLoudReach = 1f;
         const float TooNoisyLevel = 0.9f;       // 박수 세는 기준이 이 값을 넘으면 박수를 구분할 수 없음
         const float HighNoiseLevel = 0.3f;
 
@@ -126,7 +127,7 @@ namespace CurtainCall.Clap
         /// <summary>가끔 튀는 소음 크기.</summary>
         public float NoisePeak { get; private set; }
 
-        /// <summary>박수를 셀 때 쓰는 임시 기준값. 큰 박수 단계에서는 작은 박수 크기까지 올라감.</summary>
+        /// <summary>박수를 셀 때 쓰는 임시 기준값. 큰 박수 단계에서는 작은 박수 크기에 맞춰 올라감.</summary>
         public float CountingThreshold => countingSettings?.threshold ?? 0f;
 
         public IReadOnlyList<ClapSample> SoftClaps => softClaps;
@@ -141,8 +142,8 @@ namespace CurtainCall.Clap
         /// <summary>지금 단계에서 흐른 시간(초).</summary>
         public float StepElapsed => (float)(clock - stepStart) / sampleRate;
 
-        /// <summary>주변 소음이 꽤 큰지. 시간 초과 안내 문구를 고를 때 사용.</summary>
-        public bool NoiseIsHigh => CountingThreshold >= HighNoiseLevel;
+        /// <summary>주변 소음이 꽤 큰지. 박수 크기와 상관없이 잰 소음으로만 판단. 시간 초과 안내 문구를 고를 때 사용.</summary>
+        public bool NoiseIsHigh => NoiseLimit(NoiseFloor, NoisePeak, CountingNoiseMargin) >= HighNoiseLevel;
 
         public void Feed(float[] samples, int offset, int count)
         {
@@ -252,8 +253,7 @@ namespace CurtainCall.Clap
                 softClaps.Add(clap);
                 if (softClaps.Count < options.softClaps) return;
 
-                // 큰 박수 단계에서는 작은 박수보다 큰 소리만 셈. 잡음이나 작은 박수가 큰 박수로 세어지지 않게 함
-                countingSettings.threshold = Math.Max(countingSettings.threshold, Median(Peaks(softClaps)));
+                countingSettings.threshold = Math.Max(countingSettings.threshold, LoudCountingLevel(Peaks(softClaps)));
                 BeginStep(Step.LoudClaps);
                 return;
             }
@@ -284,6 +284,13 @@ namespace CurtainCall.Clap
         }
 
         /// <summary>
+        /// 큰 박수로 셀 최소 크기: 가장 작은 작은 박수, 작은 박수 중간값 × 0.5 중 큰 값.
+        /// 작은 박수를 세게 쳐도 큰 박수가 막히지 않고, 잡음이 작은 박수로 섞여도 너무 낮아지지 않게 함.
+        /// </summary>
+        static float LoudCountingLevel(IReadOnlyList<float> softPeaks) =>
+            Math.Max(NoiseMeter.PercentileOf(softPeaks, 0f), Median(softPeaks) * LoudCountingRatio);
+
+        /// <summary>
         /// 잡음보다 확실히 큰 크기: 평소 소음 × floorMargin, 튀는 소음 × 1.5, 0.02 중 가장 큰 값.
         /// 박수 셀 때는 floorMargin 3, 최종 기준값은 2 사용.
         /// </summary>
@@ -294,8 +301,8 @@ namespace CurtainCall.Clap
         /// 결과 계산.
         ///  - 기준값 = 가장 작은 작은 박수 최대 크기 × 0.7 (최소: 평소 소음 × 2, 튀는 소음 × 1.5, 0.02)
         ///    가장 작게 친 박수도 인식되게 맞춤. 잡음은 박수 셀 때 이미 걸러짐
-        ///  - 세기 0.1 기준 = 가장 약한 작은 박수의 평균 크기
-        ///  - 세기 1.0 기준 = 작은 박수에서 큰 박수까지의 loudReach 지점 (비율 기준). 힘껏 안 쳐도 1.0이 나오게 함
+        ///  - 세기 0.1 기준 = 작은 박수 평균 크기 중간값. 유난히 약한 박수 하나 때문에 작은 박수 세기가 높게 나오지 않게 함
+        ///  - 세기 1.0 기준 = 작은 박수에서 큰 박수까지의 loudReach 지점 (비율 기준). 1이면 큰 박수 중간값
         ///  - 큰 박수 평균 크기가 작은 박수의 1.3배보다 작으면 크기 차이가 작다고 표시
         /// </summary>
         public static CalibrationResult Compute(float noiseFloor, float noisePeak,
@@ -307,17 +314,15 @@ namespace CurtainCall.Clap
             float threshold = Math.Max(softest * SoftMargin, NoiseLimit(noiseFloor, noisePeak, NoiseFloorMargin));
             threshold = Math.Min(threshold, 1f);
 
-            var softAverages = Averages(softClaps);
-            float softMedian = Math.Max(Median(softAverages), MinAverage);
+            float softMedian = Math.Max(Median(Averages(softClaps)), MinAverage);
             float loudMedian = Math.Max(Median(Averages(loudClaps)), MinAverage);
             bool narrow = loudMedian < softMedian * MinRangeRatio;
 
-            float softAnchor = Math.Max(NoiseMeter.PercentileOf(softAverages, 0f), MinAverage);
             float reach = Math.Max(0f, Math.Min(1f, loudReach));
             float loudAnchor = softMedian * (float)Math.Pow(Math.Max(loudMedian / softMedian, 1f), reach);
-            loudAnchor = Math.Max(loudAnchor, softAnchor * MinRangeRatio);
+            loudAnchor = Math.Max(loudAnchor, softMedian * MinRangeRatio);
 
-            return new CalibrationResult(threshold, softAnchor, loudAnchor, noiseFloor, noisePeak,
+            return new CalibrationResult(threshold, softMedian, loudAnchor, noiseFloor, noisePeak,
                                          Median(softPeaks), Median(Peaks(loudClaps)), narrow);
         }
 
