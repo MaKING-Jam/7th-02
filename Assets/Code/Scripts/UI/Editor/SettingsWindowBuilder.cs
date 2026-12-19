@@ -131,13 +131,6 @@ public static class SettingsWindowBuilder
         ui.continueButton = MakeButton("ContinueButton", panel, "계속하기", 60f, 670f, 455f, 80f, out _);
         ui.titleButton = MakeButton("TitleButton", panel, "타이틀 화면으로", 545f, 670f, 455f, 80f, out _);
 
-        // 보정 화면
-        var calibration = Box("CalibrationPanel", panel, Navy, true);
-        Stretch(calibration);
-        ui.calibrationPanel = calibration.gameObject;
-        ui.calibrationText = Label("Text", calibration, "", 46f, 60f, 180f, 940f, 320f, TextAlignmentOptions.Center);
-        ui.calibrationCloseButton = MakeButton("CloseButton", calibration, "취소", 350f, 590f, 360f, 80f, out ui.calibrationCloseText);
-
         // 타이틀 이동 확인
         var confirm = Box("ConfirmPanel", panel, Navy, true);
         Stretch(confirm);
@@ -152,7 +145,6 @@ public static class SettingsWindowBuilder
             "취소", 545f, 590f, 455f, 80f, out _);
 
 
-        calibration.gameObject.SetActive(false);
         confirm.gameObject.SetActive(false);
 
         EnsureEventSystem();
