@@ -27,7 +27,7 @@ namespace CurtainCall.Clap.Editor
                     "덮어쓰기", "취소"))
                 return;
 
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Mona12.ttf"); // 기본 글꼴은 웹에서 한글이 안 보임
             var meterPrefab = BuildMeterPrefab();
             BuildScene(meterPrefab);
             Debug.Log($"[Clap] 만들기 완료: {PrefabPath}, {ScenePath}. Build Settings에 {ClapCalibration.SceneName} 씬을 추가해 주세요.");

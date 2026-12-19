@@ -7,7 +7,7 @@ namespace CurtainCall.Clap
     /// <summary>마이크 모드를 고를 때 캘리브레이션이 필요한지.</summary>
     public enum CalibrationStatus
     {
-        Unavailable,  // 마이크를 쓸 수 없음 (WebGL, 마이크 없음, 권한 없음). Space만 가능
+        Unavailable,  // 마이크를 쓸 수 없음 (마이크 없음, 권한 없음, 지원 안 하는 브라우저). Space만 가능
         Required,     // 캘리브레이션 필수 (처음이거나 마이크가 바뀜)
         Optional,     // 저장값 있음. "다시 맞추기 / 그대로 하기" 선택
     }

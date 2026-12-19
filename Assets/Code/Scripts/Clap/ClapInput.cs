@@ -40,7 +40,7 @@ namespace CurtainCall.Clap
 
         /// <summary>
         /// 지금 마이크를 쓸 수 있는지. 시작 화면에서 마이크 선택지를 보여 줄지 정할 때 사용.
-        /// WebGL 빌드, 마이크 없음, 권한 없음이면 false.
+        /// 마이크 없음, 권한 없음이면 false. 웹 빌드는 켤 때 허용을 물어보므로, 브라우저가 마이크를 지원하면 true.
         /// </summary>
         public static bool CanUseMic(out string reason) => MicrophoneStream.IsAvailable(out reason);
 

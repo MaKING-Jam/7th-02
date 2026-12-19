@@ -36,7 +36,7 @@ namespace CurtainCall.Clap
         [SerializeField] Button secondaryButton;
         [SerializeField] Button keyboardButton;
 
-        enum Page { Unavailable, Choice, QuickCheck, QuickNoisy, Intro, Measuring, Finished }
+        enum Page { Unavailable, WaitingMic, Choice, QuickCheck, QuickNoisy, Intro, Measuring, Finished }
 
         Page page;
         MicrophoneStream stream;
@@ -44,6 +44,7 @@ namespace CurtainCall.Clap
         NoiseMeter quickMeter;
         Action primaryAction;
         Action secondaryAction;
+        Action afterMicReady; // 마이크가 허용되면 이어서 할 일
         bool previousBlocked;
         bool finished;
         float lastSampleTime;
@@ -102,12 +103,14 @@ namespace CurtainCall.Clap
                 Press(PlayWithKeyboard);
             }
 
-            if (stream != null && stream.IsRecording) Pump();
+            if (page == Page.WaitingMic) CheckMicReady();
+            else if (stream != null && stream.IsRecording) Pump();
         }
 
         // ---------- 마이크 ----------
 
-        bool EnsureMic()
+        // 마이크가 준비됐으면 true. 웹에서 허용을 기다려야 하면 안내 화면을 띄우고, 허용된 뒤 next 실행
+        bool EnsureMic(Action next)
         {
             if (stream != null && stream.IsRecording) return true;
             stream ??= new MicrophoneStream();
@@ -117,7 +120,25 @@ namespace CurtainCall.Clap
                 return false;
             }
             lastSampleTime = Time.unscaledTime;
-            return true;
+            if (!stream.IsWaiting) return true;
+
+            afterMicReady = next;
+            ShowWaitingMic();
+            return false;
+        }
+
+        void CheckMicReady()
+        {
+            if (stream.IsWaiting) return;
+            if (stream.IsRecording)
+            {
+                lastSampleTime = Time.unscaledTime;
+                afterMicReady();
+                return;
+            }
+            string reason = stream.FailReason ?? "마이크 연결이 끊겼습니다.";
+            StopMic();
+            ShowUnavailable(reason);
         }
 
         void StopMic() => stream?.Stop();
@@ -166,6 +187,13 @@ namespace CurtainCall.Clap
             meter?.Show(0f, 0f, 0f);
         }
 
+        void ShowWaitingMic()
+        {
+            page = Page.WaitingMic;
+            SetTexts("마이크를 허용해 주세요", "브라우저에 뜬 창에서 \"허용\"을 눌러 주세요.", "");
+            SetButtons(null, null, null, null);
+        }
+
         void ShowChoice()
         {
             page = Page.Choice;
@@ -175,7 +203,7 @@ namespace CurtainCall.Clap
 
         void StartQuickCheck()
         {
-            if (!EnsureMic()) return;
+            if (!EnsureMic(StartQuickCheck)) return;
             page = Page.QuickCheck;
             quickMeter = new NoiseMeter(settings, stream.SampleRate);
             SetTexts("주변 소리 확인 중…", "잠시 조용히 해 주세요.", "");
@@ -211,7 +239,7 @@ namespace CurtainCall.Clap
 
         void StartSession()
         {
-            if (!EnsureMic()) return;
+            if (!EnsureMic(StartSession)) return;
             page = Page.Measuring;
             testClapText = null;
             session = new CalibrationSession(settings, stream.SampleRate, options);
