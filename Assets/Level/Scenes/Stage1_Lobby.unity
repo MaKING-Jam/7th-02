@@ -384,25 +384,33 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
       propertyPath: lines.Array.size
-      value: 4
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
       propertyPath: lines.Array.data[0]
-      value: "wasd\uB97C \uD1B5\uD574 \uC6C0\uC9C1\uC77C \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+      value: "\uC8FC\uC778\uACF5: \uC73C... \uBA38\uB9AC\uC57C."
       objectReference: {fileID: 0}
     - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
       propertyPath: lines.Array.data[1]
+      value: "\uC8FC\uC778\uACF5: \uC5B4.. \uC5EC\uAE34 \uC5B4\uB514\uC9C0? \uBD84\uBA85 \uACF5\uC5F0\uC744 \uBCF4\uACE0 \uC788\uC5C8\uB294\uB370\u2026"
+      objectReference: {fileID: 0}
+    - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
+      propertyPath: lines.Array.data[2]
+      value: "wasd\uB97C \uD1B5\uD574 \uC6C0\uC9C1\uC77C \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+      objectReference: {fileID: 0}
+    - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
+      propertyPath: lines.Array.data[3]
       value: "\uBC15\uC218/\uC2A4\uD398\uC774\uC2A4\uBC14 \uC785\uB825\uC744 \uD1B5\uD574
         \uC8FC\uC704\uB97C \uBC1D\uD790 \uC218 \uC788\uC2B5\uB2C8\uB2E4. "
       objectReference: {fileID: 0}
     - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
-      propertyPath: lines.Array.data[2]
+      propertyPath: lines.Array.data[4]
       value: "\uD070 \uBC15\uC218\uB97C \uCE58\uAC70\uB098, \uC2A4\uD398\uC774\uC2A4\uBC14\uB97C
         \uAFB9 \uB20C\uB7EC\n\uB354 \uBA3C \uACF3\uAE4C\uC9C0 \uBC1D\uD790 \uC218
         \uC788\uC2B5\uB2C8\uB2E4. "
       objectReference: {fileID: 0}
     - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
-      propertyPath: lines.Array.data[3]
+      propertyPath: lines.Array.data[5]
       value: "\uBA4B\uC9C0\uAC8C \uBC15\uC218\uB97C \uCCD0, \uADF9\uC7A5\uC5D0\uC11C
         \uD0C8\uCD9C\uD558\uC138\uC694!"
       objectReference: {fileID: 0}
