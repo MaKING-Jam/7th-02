@@ -1512,11 +1512,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
       propertyPath: lines.Array.data[0]
-      value: "\uC5EC\uB7EC\uBD84 \uC81C \uBB34\uB300 \uC798 \uBD10\uC8FC\uC168\uB098\uC694?"
+      value: "\uB8E8\uC2DC\uC559: \uC5EC\uB7EC\uBD84 \uC81C \uBB34\uB300 \uC798 \uBD10\uC8FC\uC168\uB098\uC694?"
       objectReference: {fileID: 0}
     - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
       propertyPath: lines.Array.data[1]
-      value: "\uC798 \uBD10\uC8FC\uC168\uC73C\uBA74 \uBC15\uC218 \uBD80\uD0C1\uB4DC\uB9BD\uB2C8\uB2E4!"
+      value: "\uB8E8\uC2DC\uC559: \uC798 \uBD10\uC8FC\uC168\uC73C\uBA74 \uBC15\uC218 \uBD80\uD0C1\uB4DC\uB9BD\uB2C8\uB2E4!"
       objectReference: {fileID: 0}
     - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
       propertyPath: lines.Array.data[2]
