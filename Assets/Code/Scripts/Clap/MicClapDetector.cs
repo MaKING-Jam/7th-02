@@ -140,11 +140,16 @@ namespace CurtainCall.Clap
 
             // 게임이 멈췄다 돌아온 경우(창 전환, 버벅임)는 끊김으로 보지 않음
             if (Time.unscaledDeltaTime > StallTimeoutSeconds) lastSampleTime = Time.unscaledTime;
+            if (stream.IsWaiting) // 웹에서 마이크 허용을 기다리는 동안은 끊김으로 보지 않음
+            {
+                lastSampleTime = Time.unscaledTime;
+                return;
+            }
             Pump();
 
             if (IsDisconnected())
             {
-                const string reason = "마이크 연결이 끊겼습니다.";
+                string reason = stream.FailReason ?? "마이크 연결이 끊겼습니다.";
                 Debug.LogWarning($"[Clap] {reason} Space 키로 바꿉니다.", this);
                 StopMic();
                 ClapInput.FallBackToKeyboard(reason);
