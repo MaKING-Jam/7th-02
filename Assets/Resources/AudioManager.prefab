@@ -65,6 +65,7 @@ MonoBehaviour:
   hurt:
     clip: {fileID: 8300000, guid: 7fb968afb77f27d46aca0682685132e1, type: 3}
     volume: 1
+  hurtMicIgnoreExtra: 0.25
   door:
     clip: {fileID: 8300000, guid: b84924165df640b40b3d18925ad94baa, type: 3}
     volume: 1

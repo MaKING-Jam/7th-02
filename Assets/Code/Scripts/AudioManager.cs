@@ -39,6 +39,8 @@ public class AudioManager : MonoBehaviour
     [Tooltip("파동소리에서 건너뛸 앞부분 (초). 지금 파일은 앞 1.1초가 무음이라 파동보다 늦게 들리는 것 방지. 파일을 바꾸면 다시 맞추기.")]
     [SerializeField, Min(0f)] private float waveSkipSeconds = 1.3f;
     [SerializeField] private Sound hurt;
+    [Tooltip("다침소리가 끝난 뒤 마이크 박수를 더 무시하는 시간 (초). 스피커에서 나와 마이크로 들어오기까지 늦어지는 만큼 필요.")]
+    [SerializeField, Min(0f)] private float hurtMicIgnoreExtra = 0.25f;
     [SerializeField] private Sound door;
     [Tooltip("가장 약한 박수의 음량 비율. 셀수록 1에 가까워짐.")]
     [SerializeField, Range(0f, 1f)] private float weakClapVolume = 0.4f;
@@ -61,7 +63,7 @@ public class AudioManager : MonoBehaviour
     private bool chaseStopped;  // 게임오버. 씬을 다시 불러올 때까지 재생 안 함
 
     /// <summary>적에게 맞았을 때.</summary>
-    public static void PlayHurt() { if (instance != null) instance.PlaySfx(instance.hurt); }
+    public static void PlayHurt() { if (instance != null) instance.PlayHurtSafely(); }
 
     /// <summary>출구가 열렸을 때.</summary>
     public static void PlayDoor() { if (instance != null) instance.PlaySfx(instance.door); }
@@ -174,6 +176,14 @@ public class AudioManager : MonoBehaviour
     }
 
     private float ChaseStartTime => chaseLoopStart < chase.clip.length ? chaseLoopStart : 0f;
+
+    // 다침소리는 짧고 날카로워 박수로 잡히기 쉬우므로 나는 동안 마이크 박수 무시
+    private void PlayHurtSafely()
+    {
+        if (hurt.clip == null) return;
+        ClapInput.IgnoreMicFor(hurt.clip.length + hurtMicIgnoreExtra);
+        PlaySfx(hurt);
+    }
 
     private void PlaySfx(Sound sound, float scale = 1f)
     {
