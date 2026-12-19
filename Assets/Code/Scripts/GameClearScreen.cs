@@ -36,14 +36,15 @@ public class GameClearScreen : MonoBehaviour
     private bool clicked;
     private bool frozen;
 
-    public void Play(string nextSceneName)
+    public void Play(string nextSceneName, string buttonLabel = null)
     {
         nextScene = nextSceneName;
         DontDestroyOnLoad(gameObject);
         SceneManager.sceneLoaded += HandleSceneLoaded;
         Freeze();
 
-        if (nextScene == titleScene) nextButton.GetComponentInChildren<TMP_Text>(true).text = titleButtonLabel;
+        if (nextScene == titleScene) buttonLabel = titleButtonLabel;
+        if (buttonLabel != null) nextButton.GetComponentInChildren<TMP_Text>(true).text = buttonLabel;
         nextButton.gameObject.SetActive(false);
         nextButton.onClick.AddListener(() => clicked = true);
         SetTitleAlpha(0f);

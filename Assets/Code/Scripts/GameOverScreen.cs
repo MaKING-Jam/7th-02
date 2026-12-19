@@ -65,8 +65,8 @@ public class GameOverScreen : MonoBehaviour
     // 스테이지 재시작 버튼
     public void RestartStage()
     {
-        // TODO(편지): 이 스테이지에서 주운 편지만 초기화하고, 이전 스테이지 편지는 유지.
-        //편지 시스템을 구현한 뒤 여기에 추가.
+        // 이 스테이지에서 얻은 편지와 유령만 취소하고, 이전 스테이지 것은 유지
+        if (GameManager.I != null) GameManager.I.RevertStageLetters();
 
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);   //현재 씬 다시 로드
     }

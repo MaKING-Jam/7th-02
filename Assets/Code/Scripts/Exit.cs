@@ -10,6 +10,11 @@ public class Exit : MonoBehaviour
     [SerializeField] private string nextScene;         //다음 씬 이름
     [SerializeField] private GameClearScreen gameClear; //막과 다음 무대 버튼 연출 (GameClear 프리팹). 비우면 바로 넘어감
 
+    [Header("엔딩 (마지막 스테이지만)")]
+    [SerializeField] private bool isFinalExit;         //켜면 편지와 유령 조건에 따라 엔딩 씬으로 감
+    [SerializeField] private string trueEndingScene = "TrueEnding";
+    [SerializeField] private string normalEndingScene = "NormalEnding";
+
     [Header("박수 게이지")]
     [SerializeField] private GameObject gaugeRoot;        //게이지 전체
     [SerializeField] private Image gaugeFill;             //채워지는 부분
@@ -94,8 +99,24 @@ public class Exit : MonoBehaviour
         yield return new WaitForSeconds(successTime);
         successText.SetActive(false);
         
-        if (gameClear != null) Instantiate(gameClear).Play(nextScene);
-        else SceneManager.LoadScene(nextScene);   // 다음 씬으로
+        string scene = nextScene;
+        bool toEnding = isFinalExit && TryGetEnding(out scene);
+
+        if (gameClear != null) Instantiate(gameClear).Play(scene, toEnding ? "엔딩 보기" : null);
+        else SceneManager.LoadScene(scene);   // 다음 씬으로
+    }
+
+    // 진엔딩 조건은 GameManager.CanSeeTrueEnding 참고. 엔딩 씬이 아직 없으면 nextScene으로 감
+    private bool TryGetEnding(out string scene)
+    {
+        bool isTrueEnding = GameManager.I != null && GameManager.I.CanSeeTrueEnding;
+        scene = isTrueEnding ? trueEndingScene : normalEndingScene;
+        Debug.Log($"[Exit] 엔딩: {(isTrueEnding ? "진엔딩" : "노말 엔딩")}");
+        if (Application.CanStreamedLevelBeLoaded(scene)) return true;
+
+        Debug.LogWarning($"[Exit] 엔딩 씬 '{scene}'이 Build Settings에 없어 '{nextScene}'으로 이동");
+        scene = nextScene;
+        return false;
     }
 
     private void StopEnemies()
