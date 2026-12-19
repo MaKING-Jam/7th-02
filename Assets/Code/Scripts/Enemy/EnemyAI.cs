@@ -25,6 +25,8 @@ public class EnemyAI : MonoBehaviour, IClapListener
     [SerializeField] private Collider2D stageArea;
     [Tooltip("무대에 올라온 뒤 이동해서 멈출 위치.")]
     [SerializeField] private Transform stagePoint;
+    [Tooltip("무대에 올라왔을 때 진엔딩 조건에 기록할 유령. 셋이 서로 달라야 함.")]
+    [SerializeField] private GhostId ghostId;
 
 
     private Rigidbody2D rb;
@@ -68,6 +70,7 @@ public class EnemyAI : MonoBehaviour, IClapListener
         if (stageArea != null && stagePoint != null && stageArea.OverlapPoint(rb.position))
         {
             state = State.GoToStage;
+            if (GameManager.I != null) GameManager.I.GatherGhost(ghostId);
             return;
         }
 

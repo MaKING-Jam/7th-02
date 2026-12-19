@@ -53,6 +53,15 @@ public class GameManager : MonoBehaviour
     public bool CanSeeTrueEnding =>
         HasAllPreviousLetters && trueLetterRead && GhostCount == TotalGhosts;
 
+    // 씬에 직접 놓지 않아도 게임을 켜면 Resources/GameManager 프리팹으로 한 번 만든다.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void CreateOnStart()
+    {
+        if (I != null) return;
+        GameManager prefab = Resources.Load<GameManager>("GameManager");
+        if (prefab != null) Instantiate(prefab).name = prefab.name;
+    }
+
     void Awake()
     {
         if (I != null && I != this)
@@ -94,9 +103,6 @@ public class GameManager : MonoBehaviour
         int i = letterId - 1;
         letters[i] = true;
 
-        if (LetterCount == TotalLetters)
-            trueLetterRead = true;
-
         Debug.Log($"편지 수집: {LetterCount}/5");
         Debug.Log($"유령 집결 해금: {trueLetterRead}");
 
@@ -124,10 +130,11 @@ public class GameManager : MonoBehaviour
         if (HasAllPreviousLetters) trueLetterRead = true;
     }
 
-    /// 유령이 마지막 무대에 섰을 때 호출. 진엔딩 편지를 읽기 전에는 무시된다.
+    /// 유령이 마지막 무대에 섰을 때 호출. 진엔딩 편지를 읽었는지는 CanSeeTrueEnding에서 따로 확인한다.
     public void GatherGhost(GhostId ghost)
     {
-        if (trueLetterRead) ghosts[(int)ghost] = true;
+        ghosts[(int)ghost] = true;
+        Debug.Log($"무대에 선 유령: {GhostCount}/{TotalGhosts}");
     }
 
     public bool HasGhost(GhostId ghost) => ghosts[(int)ghost];

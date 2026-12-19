@@ -135,8 +135,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   letterId: 1
-  title: 
-  body: 
+  title: "\uC5D8\uB808\uB098\uC758 \uD3B8\uC9C0"
+  body: "\u201C\uB4DC\uB514\uC5B4 \uC8FC\uC5F0\uC774 \uB410\uC5B4! \uB2E4\uC74C \uC8FC\uAC00
+    \uCCAB \uACF5\uC5F0\uC774\uC57C. \uB8E8\uC2DC\uC559\uC774 \uCD95\uD558\uD55C\uB2E4\uBA70
+    \uAF43\uC744 \uBCF4\uB0B4 \uC92C\uC5B4. \uC774\uB807\uAC8C \uB2E4\uC815\uD55C
+    \uC0AC\uB78C\uC778 \uC904 \uBAB0\uB790\uB124.\u201D"
 --- !u!1 &6304526571055133952
 GameObject:
   m_ObjectHideFlags: 0

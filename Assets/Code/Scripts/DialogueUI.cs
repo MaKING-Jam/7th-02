@@ -10,6 +10,8 @@ public class DialogueUI : MonoBehaviour
     [TextArea] public string[] lines;      //대사 목록
     public float typingSpeed = 0.05f;      //한 글자가 나오는 간격(초)
 
+    [System.NonSerialized] public int instantCharacters;   //줄마다 타이핑 없이 바로 보이는 앞 글자 수 (편지 제목)
+
     private int lineIndex;
     private bool isTyping;
     private bool isClosing;
@@ -83,7 +85,7 @@ public class DialogueUI : MonoBehaviour
         dialogueText.ForceMeshUpdate();
         int total = dialogueText.textInfo.characterCount;
 
-        for (int i = 1; i <= total; i++)
+        for (int i = Mathf.Min(instantCharacters + 1, total); i <= total; i++)
         {
             dialogueText.maxVisibleCharacters = i;
             yield return new WaitForSecondsRealtime(typingSpeed);
