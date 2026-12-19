@@ -49,6 +49,7 @@ public class PlayerHealth : MonoBehaviour
         if (currentLife <= 0 || invincibleTimer > 0f) return;   //게임오버거나 무적이면 무시
 
         currentLife--;
+        AudioManager.PlayHurt();
         UpdateHearts();
 
         if (currentLife <= 0) {
@@ -62,6 +63,7 @@ public class PlayerHealth : MonoBehaviour
             if (MicClapDetector.Instance != null)
                 MicClapDetector.Instance.enabled = false;
 
+            AudioManager.StopChase();
             gameOverPanel.SetActive(true);    //게임오버 화면 띄우기
         }
         else
