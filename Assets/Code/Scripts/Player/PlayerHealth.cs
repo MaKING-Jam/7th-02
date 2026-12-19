@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using CurtainCall.Clap;
 
 public class PlayerHealth : MonoBehaviour
 {
@@ -50,8 +51,19 @@ public class PlayerHealth : MonoBehaviour
         currentLife--;
         UpdateHearts();
 
-        if (currentLife <= 0)
+        if (currentLife <= 0) {
+
+            PlayerMovement movement = GetComponent<PlayerMovement>();
+            if (movement != null) 
+                movement.enabled = false;
+
+            foreach (KeyboardClapSource keyboard in FindObjectsOfType<KeyboardClapSource>())
+                keyboard.enabled = false;
+            if (MicClapDetector.Instance != null)
+                MicClapDetector.Instance.enabled = false;
+
             gameOverPanel.SetActive(true);    //게임오버 화면 띄우기
+        }
         else
             invincibleTimer = invincibleTime; //2초 무적 시작
     }
