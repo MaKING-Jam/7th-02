@@ -7,57 +7,19 @@ namespace CurtainCall.Clap.Tests
     /// <summary>가짜 소리를 만들어 박수 판단이 맞는지 확인. (Window > General > Test Runner > EditMode)</summary>
     public class ClapAnalyzerTests
     {
-        const int Rate = 44100;
+        const int Rate = Signal.Rate;
 
-        static int S(double seconds) => (int)Math.Round(seconds * Rate);
-
-        // ---------- 가짜 소리 만들기 ----------
-
-        sealed class Signal
-        {
-            public readonly float[] Data;
-            readonly Random random = new Random(1234);
-
-            public Signal(double seconds, float noiseAmplitude = 0.01f)
-            {
-                Data = new float[S(seconds)];
-                for (int i = 0; i < Data.Length; i++)
-                    Data[i] = (float)((random.NextDouble() * 2 - 1) * noiseAmplitude);
-            }
-
-            /// <summary>박수 소리: 순간 크게 났다가 빠르게 작아지는 소리.</summary>
-            public Signal Clap(double at, float amplitude, double decaySeconds = 0.008)
-            {
-                int start = S(at);
-                int length = S(decaySeconds * 8);
-                for (int i = 0; i < length && start + i < Data.Length; i++)
-                {
-                    double envelope = amplitude * Math.Exp(-i / (decaySeconds * Rate));
-                    Data[start + i] += (float)((random.NextDouble() * 2 - 1) * envelope);
-                }
-                // 최대 크기를 amplitude로 딱 맞추기 위해 첫 샘플 지정
-                Data[start] = amplitude;
-                return this;
-            }
-
-            /// <summary>말소리 흉내: 일정 시간 계속 이어지는 소리.</summary>
-            public Signal Tone(double at, double seconds, float amplitude, double frequency = 180)
-            {
-                int start = S(at);
-                int length = S(seconds);
-                int ramp = S(0.012);
-                for (int i = 0; i < length && start + i < Data.Length; i++)
-                {
-                    double envelope = amplitude * Math.Min(1.0, Math.Min((double)i / ramp, (double)(length - i) / ramp));
-                    Data[start + i] += (float)(envelope * Math.Sin(2 * Math.PI * frequency * i / Rate));
-                }
-                return this;
-            }
-        }
+        static int S(double seconds) => Signal.S(seconds);
 
         /// <summary>판단 규칙만 보는 테스트용 설정. 기본값이 바뀌어도 테스트가 흔들리지 않게 고정, 낮은 소리 거르기는 끔.</summary>
-        static ClapAnalyzerSettings Plain(float threshold = 0.25f, float loudClapPeak = 0.6f) =>
-            new ClapAnalyzerSettings { lowCutHz = 0f, threshold = threshold, loudClapPeak = loudClapPeak };
+        static ClapAnalyzerSettings Plain(float threshold = 0.25f, float softClapAverage = 0.04f, float loudClapAverage = 0.13f) =>
+            new ClapAnalyzerSettings
+            {
+                lowCutHz = 0f,
+                threshold = threshold,
+                softClapAverage = softClapAverage,
+                loudClapAverage = loudClapAverage,
+            };
 
         static ClapAnalyzer NewAnalyzer(ClapAnalyzerSettings settings = null) =>
             new ClapAnalyzer(settings ?? Plain(), Rate);
@@ -121,17 +83,58 @@ namespace CurtainCall.Clap.Tests
         }
 
         [Test]
-        public void DoubleClapWithin200ms_CountsOnce()
+        public void DoubleClapWithin100ms_CountsOnce()
         {
-            var signal = new Signal(1.0).Clap(0.2, 0.8f).Clap(0.35, 0.8f);
+            var signal = new Signal(1.0).Clap(0.2, 0.8f).Clap(0.27, 0.8f);
 
             Assert.AreEqual(1, Run(NewAnalyzer(), signal.Data, 256).Count);
         }
 
         [Test]
-        public void ClapsMoreThan200msApart_CountTwice()
+        public void RapidClaps_AllCounted()
         {
-            var signal = new Signal(1.0).Clap(0.2, 0.8f).Clap(0.45, 0.8f);
+            // 게이지 채우기 연타: 1초에 약 7번
+            var signal = new Signal(2.0);
+            for (int i = 0; i < 10; i++) signal.Clap(0.2 + i * 0.14, 0.7f);
+
+            Assert.AreEqual(10, Run(NewAnalyzer(), signal.Data, 256).Count);
+        }
+
+        [Test]
+        public void RapidClapsInRoom_AllCounted()
+        {
+            // 울림이 다 줄기 전에 다음 박수
+            var signal = new Signal(2.0);
+            for (int i = 0; i < 10; i++) signal.ClapInRoom(0.2 + i * 0.14, 0.9f);
+
+            Assert.AreEqual(10, Run(NewAnalyzer(), signal.Data, 256).Count);
+        }
+
+        [Test]
+        public void ClapInRoom_CountsOnce()
+        {
+            var signal = new Signal(1.5).ClapInRoom(0.2, 0.9f);
+
+            Assert.AreEqual(1, Run(NewAnalyzer(), signal.Data, 256).Count);
+        }
+
+        [Test]
+        public void EchoAfterClap_IsIgnored()
+        {
+            // 큰 박수 뒤 0.15초에 절반보다 작은 소리 (방 울림)
+            var analyzer = NewAnalyzer();
+            var verdicts = new List<ClapAnalyzer.Verdict>();
+            analyzer.SoundChecked += r => verdicts.Add(r.Verdict);
+            var signal = new Signal(1.0).Clap(0.2, 0.9f).Clap(0.35, 0.3f);
+
+            Assert.AreEqual(1, Run(analyzer, signal.Data, 256).Count);
+            Assert.AreEqual((int)ClapAnalyzer.Verdict.Echo, (int)verdicts[1]);
+        }
+
+        [Test]
+        public void SofterClapAfterEchoGuard_Counts()
+        {
+            var signal = new Signal(1.0).Clap(0.2, 0.9f).Clap(0.5, 0.3f);
 
             Assert.AreEqual(2, Run(NewAnalyzer(), signal.Data, 256).Count);
         }
@@ -165,15 +168,38 @@ namespace CurtainCall.Clap.Tests
             Assert.AreEqual(6, Run(NewAnalyzer(), signal.Data, chunkSize).Count);
         }
 
+        [TestCase(60)]
+        [TestCase(40)]
+        [TestCase(30)]
+        [TestCase(20)]
+        [TestCase(10)]
+        public void SlowFrames_AllClapsDetected(int fps)
+        {
+            // 프레임마다 최근 ReadSize개만 읽고 넘친 앞부분은 건너뜀 (MicrophoneStream과 같은 방식)
+            var signal = new Signal(6.0);
+            for (int i = 0; i < 10; i++) signal.Clap(0.3 + i * 0.53, 0.8f);
+            var analyzer = NewAnalyzer();
+            int frame = Rate / fps;
+            int claps = 0;
+            for (int pos = 0; pos + frame <= signal.Data.Length; pos += frame)
+            {
+                int dropped = Math.Max(0, frame - MicrophoneStream.ReadSize);
+                analyzer.Skip(dropped);
+                if (analyzer.Process(signal.Data, pos + dropped, frame - dropped, out _)) claps++;
+            }
+
+            Assert.AreEqual(10, claps);
+        }
+
         [Test]
         public void Skip_AdvancesTime_ForRefractory()
         {
-            var clap = new Signal(0.1).Clap(0.0, 0.8f).Data;
+            var clap = new Signal(0.05).Clap(0.0, 0.8f).Data;
 
             var shortGap = NewAnalyzer();
             Assert.AreEqual(1, Run(shortGap, clap, 256).Count);
             shortGap.Skip(S(0.01));
-            Assert.AreEqual(0, Run(shortGap, clap, 256).Count, "200ms 안의 두 번째 박수는 무시돼야 함");
+            Assert.AreEqual(0, Run(shortGap, clap, 256).Count, "100ms 안의 두 번째 박수는 무시돼야 함");
 
             var longGap = NewAnalyzer();
             Assert.AreEqual(1, Run(longGap, clap, 256).Count);
@@ -195,23 +221,26 @@ namespace CurtainCall.Clap.Tests
             Assert.AreEqual(1, Run(analyzer, clap, 256).Count);
         }
 
+        /// <summary>박수 하나를 넣고 인정된 박수의 평균 크기를 돌려줌. 인정 안 되면 -1.</summary>
+        static float ClapAverage(ClapAnalyzerSettings settings, float[] data, int chunkSize = 256)
+        {
+            var analyzer = NewAnalyzer(settings);
+            float average = -1f;
+            for (int pos = 0; pos < data.Length; pos += chunkSize)
+            {
+                int count = Math.Min(chunkSize, data.Length - pos);
+                if (analyzer.Process(data, pos, count, out _)) average = analyzer.LastClapAverage;
+            }
+            return average;
+        }
+
         [Test]
         public void Strength_FollowsClapLoudness()
         {
-            var settings = Plain(threshold: 0.1f, loudClapPeak: 0.8f);
-            float Detect(float amplitude)
-            {
-                var analyzer = NewAnalyzer(settings);
-                var data = new Signal(0.3).Clap(0.05, amplitude).Data;
-                float strength = -1f;
-                for (int pos = 0; pos < data.Length; pos += 256)
-                {
-                    int count = Math.Min(256, data.Length - pos);
-                    if (analyzer.Process(data, pos, count, out float peak))
-                        strength = analyzer.PeakToStrength(peak);
-                }
-                return strength;
-            }
+            var settings = Plain(threshold: 0.1f, softClapAverage: 0.03f, loudClapAverage: 0.2f);
+            var analyzer = NewAnalyzer(settings);
+            float Detect(float amplitude) =>
+                analyzer.AverageToStrength(ClapAverage(settings, new Signal(0.3).Clap(0.05, amplitude).Data));
 
             float soft = Detect(0.15f);
             float medium = Detect(0.35f);
@@ -224,17 +253,44 @@ namespace CurtainCall.Clap.Tests
         }
 
         [Test]
-        public void PeakToStrength_MapsThresholdToMinAndLoudToOne()
+        public void Strength_DiffersEvenWhenMicClips()
         {
-            var analyzer = NewAnalyzer(Plain(threshold: 0.1f, loudClapPeak: 0.8f));
+            // 마이크 음량이 커서 1.0에서 잘리는 상황: 두 박수의 최대 크기는 둘 다 1.0
+            var settings = Plain(threshold: 0.3f, softClapAverage: 0.1f, loudClapAverage: 0.8f);
+            var gentle = new Signal(0.3).Clap(0.05, 2f).Clip(1f).Data;
+            var hard = new Signal(0.3).Clap(0.05, 6f).Clip(1f).Data;
 
-            Assert.That(analyzer.PeakToStrength(0.05f), Is.EqualTo(ClapAnalyzer.MinStrength));
-            Assert.That(analyzer.PeakToStrength(0.1f), Is.EqualTo(ClapAnalyzer.MinStrength).Within(1e-5));
-            Assert.That(analyzer.PeakToStrength(0.8f), Is.EqualTo(1f).Within(1e-5));
-            Assert.That(analyzer.PeakToStrength(1f), Is.EqualTo(1f));
-            // 두 크기의 비율상 딱 중간이면 세기도 중간(0.55)
+            float gentleAverage = ClapAverage(settings, gentle);
+            float hardAverage = ClapAverage(settings, hard);
+
+            Assert.That(gentleAverage, Is.GreaterThan(0f));
+            Assert.That(hardAverage, Is.GreaterThan(gentleAverage * 1.3f), "세게 친 박수는 잘려도 평균 크기가 커야 함");
+            var analyzer = NewAnalyzer(settings);
+            Assert.That(analyzer.AverageToStrength(hardAverage), Is.GreaterThan(analyzer.AverageToStrength(gentleAverage)));
+        }
+
+        [TestCase(64)]
+        [TestCase(735)]
+        [TestCase(4410)]
+        public void Average_SameForAnyChunkSize(int chunkSize)
+        {
+            var data = new Signal(0.3).Clap(0.05, 0.6f).Data;
+
+            Assert.AreEqual(ClapAverage(Plain(), data, 256), ClapAverage(Plain(), data, chunkSize), 1e-6f);
+        }
+
+        [Test]
+        public void AverageToStrength_MapsSoftToMinAndLoudToOne()
+        {
+            var analyzer = NewAnalyzer(Plain(softClapAverage: 0.1f, loudClapAverage: 0.8f));
+
+            Assert.That(analyzer.AverageToStrength(0.05f), Is.EqualTo(ClapAnalyzer.MinStrength));
+            Assert.That(analyzer.AverageToStrength(0.1f), Is.EqualTo(ClapAnalyzer.MinStrength).Within(1e-5));
+            Assert.That(analyzer.AverageToStrength(0.8f), Is.EqualTo(1f).Within(1e-5));
+            Assert.That(analyzer.AverageToStrength(1f), Is.EqualTo(1f));
+            // 두 평균 크기의 비율상 딱 중간이면 세기도 중간(0.55)
             float mid = (float)Math.Sqrt(0.1 * 0.8);
-            Assert.That(analyzer.PeakToStrength(mid), Is.EqualTo(0.55f).Within(1e-3));
+            Assert.That(analyzer.AverageToStrength(mid), Is.EqualTo(0.55f).Within(1e-3));
         }
 
         [Test]
@@ -295,13 +351,34 @@ namespace CurtainCall.Clap.Tests
             var verdicts = new List<ClapAnalyzer.Verdict>();
             analyzer.SoundChecked += r => verdicts.Add(r.Verdict);
 
-            var signal = new Signal(2.0).Clap(0.2, 0.8f).Clap(0.3, 0.8f).Tone(1.0, 0.3, 0.5f);
+            var signal = new Signal(2.0).Clap(0.2, 0.8f).Clap(0.25, 0.8f).Clap(0.4, 0.3f).Tone(1.0, 0.3, 0.5f);
             Run(analyzer, signal.Data, 256);
 
-            Assert.AreEqual(3, verdicts.Count);
+            Assert.AreEqual(4, verdicts.Count);
             Assert.AreEqual((int)ClapAnalyzer.Verdict.Clap, (int)verdicts[0]);
             Assert.AreEqual((int)ClapAnalyzer.Verdict.TooSoon, (int)verdicts[1]);
-            Assert.AreEqual((int)ClapAnalyzer.Verdict.TooLong, (int)verdicts[2]);
+            Assert.AreEqual((int)ClapAnalyzer.Verdict.Echo, (int)verdicts[2]);
+            Assert.AreEqual((int)ClapAnalyzer.Verdict.TooLong, (int)verdicts[3]);
+        }
+
+        [Test]
+        public void ThresholdScale_Above1_IgnoresSmallerClaps()
+        {
+            var settings = Plain(threshold: 0.2f);
+            settings.thresholdScale = 2f; // 실제 기준값 0.4
+            var signal = new Signal(1.0).Clap(0.3, 0.3f);
+
+            Assert.AreEqual(0, Run(NewAnalyzer(settings), signal.Data, 256).Count);
+        }
+
+        [Test]
+        public void ThresholdScale_Below1_CatchesSmallerClaps()
+        {
+            var settings = Plain(threshold: 0.4f);
+            settings.thresholdScale = 0.5f; // 실제 기준값 0.2
+            var signal = new Signal(1.0).Clap(0.3, 0.3f);
+
+            Assert.AreEqual(1, Run(NewAnalyzer(settings), signal.Data, 256).Count);
         }
     }
 }
