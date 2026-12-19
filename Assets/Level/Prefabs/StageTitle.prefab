@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7921889163133060757}
   - component: {fileID: 4077858917403467869}
   - component: {fileID: 1964567170610991677}
+  - component: {fileID: 6003651871959397275}
   m_Layer: 0
   m_Name: StageTitle
   m_TagString: Untagged
@@ -84,6 +85,19 @@ MonoBehaviour:
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
   m_PresetInfoIsWorld: 0
+--- !u!114 &6003651871959397275
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3187221744944615101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d2dd47e6f9f91c4497124a94ab24951, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  titleText: {fileID: 5445053106606407737}
 --- !u!1 &6234512727948090894
 GameObject:
   m_ObjectHideFlags: 0

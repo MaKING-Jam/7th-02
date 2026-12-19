@@ -8,6 +8,7 @@ public class Exit : MonoBehaviour
 {
     [Header("다음 씬")]
     [SerializeField] private string nextScene;         //다음 씬 이름
+    [SerializeField] private GameClearScreen gameClear; //막과 다음 무대 버튼 연출 (GameClear 프리팹). 비우면 바로 넘어감
 
     [Header("박수 게이지")]
     [SerializeField] private GameObject gaugeRoot;        //게이지 전체
@@ -84,10 +85,14 @@ public class Exit : MonoBehaviour
 
     private IEnumerator Clear()
     {
+        // 성공한 뒤에는 적에게 맞지 않게 함
+        if (player != null && player.TryGetComponent(out Rigidbody2D body)) body.simulated = false;
+
         successText.SetActive(true);
         yield return new WaitForSeconds(successTime);
         successText.SetActive(false);
         
-        SceneManager.LoadScene(nextScene);   // 다음 씬으로
+        if (gameClear != null) Instantiate(gameClear).Play(nextScene);
+        else SceneManager.LoadScene(nextScene);   // 다음 씬으로
     }
 }
