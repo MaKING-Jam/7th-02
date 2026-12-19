@@ -74,6 +74,7 @@ public class Exit : MonoBehaviour
             AudioManager.PlayDoor();
             ClapInput.OnClap -= HandleClap;
 
+            StopEnemies();
             StartCoroutine(Clear());
         }
     }
@@ -90,5 +91,19 @@ public class Exit : MonoBehaviour
         successText.SetActive(false);
         
         SceneManager.LoadScene(nextScene);   // ¥Ÿ¿Ω æ¿¿∏∑Œ
+    }
+
+    private void StopEnemies()
+    {
+        foreach (EnemyAI enemy in FindObjectsOfType<EnemyAI>())
+        {
+            enemy.enabled = false;
+
+            Rigidbody2D rb = enemy.GetComponent<Rigidbody2D>();
+            if (rb != null) rb.velocity = Vector2.zero;
+
+            Collider2D col = enemy.GetComponent<Collider2D>();
+            if (col != null) col.enabled = false;
+        }
     }
 }
