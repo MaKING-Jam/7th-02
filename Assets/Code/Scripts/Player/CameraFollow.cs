@@ -8,6 +8,13 @@ public class CameraFollow : MonoBehaviour
 
     private Vector3 velocity;
 
+    private void Start()
+    {
+        // 시작할 때는 미끄러지지 않고 바로 Player를 비춤
+        if (target != null)
+            transform.position = new Vector3(target.position.x, target.position.y, transform.position.z);
+    }
+
     private void LateUpdate()
     {
         if (target == null) return;
