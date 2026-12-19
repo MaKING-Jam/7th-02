@@ -1,0 +1,93 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.SceneManagement;
+using CurtainCall.Clap;
+
+public class Exit : MonoBehaviour
+{
+    [Header("다음 씬")]
+    [SerializeField] private string nextScene;         //다음 씬 이름
+
+    [Header("박수 게이지")]
+    [SerializeField] private GameObject gaugeRoot;        //게이지 전체
+    [SerializeField] private Image gaugeFill;             //채워지는 부분
+    [SerializeField] private float clapAmount = 0.08f;    //박수 1번에 오르는 양
+    [SerializeField] private float decayPerSecond = 0.2f; //1초에 줄어드는 양
+
+    [Header("성공 표시")]
+    [SerializeField] private GameObject successText;
+    [SerializeField] private float successTime = 1f;      // 표시 시간(초)
+
+    private PlayerMovement player;
+    private float gauge;
+    private bool isClapping;   // 게이지 진행 중
+    private bool isCleared;    // 이미 성공함
+
+    private void Start()
+    {
+        gaugeRoot.SetActive(false);
+        successText.SetActive(false);
+    }
+
+    private void OnTriggerEnter2D(Collider2D c)
+    {
+        Debug.Log($"[Exit] 닿음: {c.name}, Tag: {c.tag}");
+        if (isClapping || isCleared) return;
+        if (!c.CompareTag("Player")) return;
+
+        // 이동 막기
+        player = c.GetComponentInParent<PlayerMovement>();
+        if (player != null) player.enabled = false;
+
+        // 게이지 시작
+        gauge = 0f;
+        gaugeFill.fillAmount = 0f;
+        gaugeRoot.SetActive(true);
+
+        isClapping = true;
+        ClapInput.OnClap += HandleClap;   // 박수 신호 받기 시작
+    }
+
+    private void Update()
+    {
+        if (!isClapping) return;
+
+        // 게이지가 계속 조금씩 줄어듦
+        gauge = Mathf.Max(0f, gauge - decayPerSecond * Time.deltaTime);
+        gaugeFill.fillAmount = gauge;
+    }
+
+    private void HandleClap(float strength)
+    {
+        if (!isClapping) return;
+
+        gauge += clapAmount;
+
+        if (gauge >= 1f)
+        {
+            gauge = 1f;
+            gaugeFill.fillAmount = 1f;
+
+            isClapping = false;
+            isCleared = true;
+            ClapInput.OnClap -= HandleClap;
+
+            StartCoroutine(Clear());
+        }
+    }
+
+    private void OnDisable()
+    {
+        ClapInput.OnClap -= HandleClap;   // 꺼지거나 씬이 바뀔 때 구독 해제
+    }
+
+    private IEnumerator Clear()
+    {
+        successText.SetActive(true);
+        yield return new WaitForSeconds(successTime);
+        successText.SetActive(false);
+        
+        SceneManager.LoadScene(nextScene);   // 다음 씬으로
+    }
+}
