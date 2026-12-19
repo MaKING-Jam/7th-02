@@ -983,11 +983,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 17f22e9e331fd24498232d483c543380, type: 3}
---- !u!1 &861769946 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 4947462031540583874, guid: 17f22e9e331fd24498232d483c543380, type: 3}
+--- !u!114 &861769946 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1498681658905918489, guid: 17f22e9e331fd24498232d483c543380, type: 3}
   m_PrefabInstance: {fileID: 861769945}
   m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!224 &861769947 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 5737489275993436514, guid: 17f22e9e331fd24498232d483c543380, type: 3}
@@ -14984,7 +14990,9 @@ MonoBehaviour:
   gaugeFill: {fileID: 861769948}
   clapAmount: 0.1
   decayPerSecond: 0.1
-  successText: {fileID: 861769946}
+  messageText: {fileID: 861769946}
+  guideMessage: "\uBC15\uC218\uAC08\uCC44\uB97C \uCE58\uC138\uC694!"
+  successMessage: "\uC131\uACF5!"
   successTime: 1
 --- !u!61 &1971686477
 BoxCollider2D:
