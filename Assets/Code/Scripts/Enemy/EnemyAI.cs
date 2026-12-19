@@ -57,6 +57,8 @@ public class EnemyAI : MonoBehaviour, IClapListener
         {
             state = State.Idle;
         }
+
+        if (state != State.Idle) AudioManager.KeepChase(); // 움직이는 동안 따라오는 소리 유지
     }
 
     private bool IsPlayerNear() =>

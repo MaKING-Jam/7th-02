@@ -50,6 +50,18 @@ namespace CurtainCall.Clap
         /// </summary>
         public static bool Blocked { get; set; }
 
+        static float micIgnoredUntil = float.NegativeInfinity;
+
+        /// <summary>지금 마이크 박수를 무시하는 중인지.</summary>
+        public static bool IsMicIgnored => Time.unscaledTime < micIgnoredUntil;
+
+        /// <summary>
+        /// 지금부터 이 시간(초) 동안 마이크 박수 무시. 스피커로 나온 효과음이 박수로 잡히는 것 방지용.
+        /// 이미 무시하는 중이면 더 늦게 끝나는 쪽 적용. Space 박수는 그대로 동작.
+        /// </summary>
+        public static void IgnoreMicFor(float seconds) =>
+            micIgnoredUntil = Mathf.Max(micIgnoredUntil, Time.unscaledTime + seconds);
+
         /// <summary>박수 신호 보내기. 마이크, 키보드 쪽에서 호출.</summary>
         public static void Raise(float strength)
         {
@@ -75,6 +87,7 @@ namespace CurtainCall.Clap
             micEnabled = false;
             MicFailReason = null;
             Blocked = false;
+            micIgnoredUntil = float.NegativeInfinity;
         }
     }
 }

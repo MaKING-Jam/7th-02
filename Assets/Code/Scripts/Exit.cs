@@ -71,6 +71,7 @@ public class Exit : MonoBehaviour
 
             isClapping = false;
             isCleared = true;
+            AudioManager.PlayDoor();
             ClapInput.OnClap -= HandleClap;
 
             StartCoroutine(Clear());
