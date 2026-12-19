@@ -53,8 +53,10 @@ MonoBehaviour:
   waveSource: {fileID: 4107000000000033}
   chaseSource: {fileID: 4107000000000043}
   bgm: {fileID: 8300000, guid: 3d2e34a85e64cba458d027a79bcfea0e, type: 3}
+  trueEndingBgm: {fileID: 8300000, guid: a77876f5c3d2a1647a3b5186fdc21e83, type: 3}
   silentScenes:
   - Prologue
+  - TrueEnding
   clap:
     clip: {fileID: 8300000, guid: ee8bdef0b1ff13d4aa151692225da6fb, type: 3}
     volume: 1
@@ -72,6 +74,9 @@ MonoBehaviour:
   paper:
     clip: {fileID: 8300000, guid: acd10b87f789267449b5cfcf25b95647, type: 3}
     volume: 1
+  breath:
+    clip: {fileID: 8300000, guid: 95446901c3384ad3848b54f2c5097f16, type: 3}
+    volume: 0.4
   weakClapVolume: 0.4
   chase:
     clip: {fileID: 8300000, guid: 300ba97ddedee4945aff6b03b226b50b, type: 3}
