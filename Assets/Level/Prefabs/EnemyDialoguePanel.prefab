@@ -14,7 +14,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
       propertyPath: lines.Array.data[0]
-      value: "\uC800 \uC720\uB839\uC740 \uBB50\uC9C0? \uAC00\uAE4C\uC774 \uAC00\uBA74 \uC548 \uB420 \uAC83 \uAC19\uB2E4."
+      value: "\uC8FC\uC778\uACF5: \uC800 \uC720\uB839\uC740 \uBB50\uC9C0? \uAC00\uAE4C\uC774 \uAC00\uBA74 \uC548 \uB420 \uAC83 \uAC19\uB2E4."
       objectReference: {fileID: 0}
     - target: {fileID: 5416836748065268143, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
       propertyPath: m_Name
