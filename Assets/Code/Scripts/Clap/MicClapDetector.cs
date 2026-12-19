@@ -184,7 +184,7 @@ namespace CurtainCall.Clap
 
             lastSampleTime = Time.unscaledTime;
             if (dropped > 0) analyzer.Skip(dropped);
-            if (analyzer.Process(stream.Buffer, offset, count, out _))
+            if (analyzer.Process(stream.Buffer, offset, count, out _) && !ClapInput.IsMicIgnored)
                 ClapInput.Raise(analyzer.AverageToStrength(analyzer.LastClapAverage));
         }
 

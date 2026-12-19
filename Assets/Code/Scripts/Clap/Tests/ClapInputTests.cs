@@ -41,5 +41,26 @@ namespace CurtainCall.Clap.Tests
             ClapInput.MicEnabled = true;
             Assert.IsNull(ClapInput.MicFailReason);
         }
+
+        [Test]
+        public void IgnoreMicFor_IgnoresMicOnly()
+        {
+            int claps = 0;
+            void Count(float strength) => claps++;
+            ClapInput.OnClap += Count;
+            try
+            {
+                Assert.IsFalse(ClapInput.IsMicIgnored);
+                ClapInput.IgnoreMicFor(0.2f);
+                Assert.IsTrue(ClapInput.IsMicIgnored);
+
+                ClapInput.Raise(1f);   // Space 박수는 막지 않음
+                Assert.AreEqual(1, claps);
+            }
+            finally
+            {
+                ClapInput.OnClap -= Count;
+            }
+        }
     }
 }
