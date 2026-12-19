@@ -17,6 +17,9 @@ namespace CurtainCall.Clap
 
         float pressedAt = -1f;   // 누르기 시작한 시각. 안 누르는 중이면 -1
 
+        /// <summary>키를 누른 정도 0~1 (1 = 최대 시간). 안 누르는 중이면 0. 게이지 표시용.</summary>
+        public static float HoldRatio { get; private set; }
+
         /// <summary>누른 시간을 세기로 변환. 짧게 톡 눌러도 최소 세기는 마이크 박수와 같은 0.1.</summary>
         public static float HoldToStrength(float heldSeconds, float maxSeconds)
         {
@@ -27,6 +30,7 @@ namespace CurtainCall.Clap
 
         void Update()
         {
+            HoldRatio = 0f;
             if (ClapInput.MicEnabled)   // 마이크 사용 중에는 키 입력 무시
             {
                 pressedAt = -1f;
@@ -45,9 +49,15 @@ namespace CurtainCall.Clap
             {
                 pressedAt = -1f;
                 ClapInput.Raise(HoldToStrength(held, maxHoldSeconds));
+                return;
             }
+            HoldRatio = Mathf.Clamp01(held / maxHoldSeconds);
         }
 
-        void OnDisable() => pressedAt = -1f;
+        void OnDisable()
+        {
+            pressedAt = -1f;
+            HoldRatio = 0f;
+        }
     }
 }
