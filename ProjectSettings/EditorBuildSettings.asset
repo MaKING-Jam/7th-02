@@ -6,9 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Level/Scenes/SampleScene.unity
+    guid: 8c9cfa26abfee488c85f1582747f6a02
+  - enabled: 1
     path: Assets/Level/Scenes/ceb-Calibration.unity
     guid: 2e63974e44d751f49bb514b4119d88c7
-  - enabled: 1
-    path: Assets/Level/Scenes/ceb-ClapTest.unity
-    guid: 1206aa6c74f9dfc4e93d794cf5249747
   m_configObjects: {}
