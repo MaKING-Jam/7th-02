@@ -1,3 +1,4 @@
+using System;
 using CurtainCall.Clap;
 using UnityEngine;
 
@@ -10,6 +11,9 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 public class EnemyAI : MonoBehaviour, IClapListener
 {
+    /// <summary>파동이 닿을 때마다 발생. 추격 중에도 발생, 무대 연출 중에는 제외.</summary>
+    public event Action HeardClap;
+
     private enum State { Idle, GoToClap, Chase, GoToStage, Stopped }
 
     [Tooltip("박수 위치로 갈 때와 플레이어를 쫓을 때의 속도 (1초에 움직이는 칸). 플레이어(3)보다 느리게 설정.")]
@@ -45,6 +49,7 @@ public class EnemyAI : MonoBehaviour, IClapListener
     {
         if (state == State.GoToStage || state == State.Stopped) return;
 
+        HeardClap?.Invoke();
         if (state == State.Chase) return;
         clapPoint = clapPosition;
         state = State.GoToClap;

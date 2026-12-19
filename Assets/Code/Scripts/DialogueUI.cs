@@ -85,7 +85,7 @@ public class DialogueUI : MonoBehaviour
         for (int i = 1; i <= total; i++)
         {
             dialogueText.maxVisibleCharacters = i;
-            yield return new WaitForSeconds(typingSpeed);
+            yield return new WaitForSecondsRealtime(typingSpeed);
         }
 
         isTyping = false;
