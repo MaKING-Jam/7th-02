@@ -2,7 +2,9 @@
     "name": "CurtainCall.Clap",
     "rootNamespace": "CurtainCall.Clap",
     "references": [
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
