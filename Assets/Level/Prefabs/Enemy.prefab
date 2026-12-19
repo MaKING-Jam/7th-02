@@ -77,8 +77,8 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 1
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9098039, g: 0.33333334, b: 0.41568628, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 43183480e112a4746913e553630f764f, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -174,6 +174,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   chaseSpeed: 2
   chaseRange: 3
+  directionSprites:
+  - {fileID: 21300000, guid: 6d576ab7bde5d5043a30c3c9951e3595, type: 3}
+  - {fileID: 21300000, guid: bdb307aae8bc2c74d93f9fc1b368af00, type: 3}
+  - {fileID: 21300000, guid: 24935134d9a0b4942be12a500f896b21, type: 3}
+  - {fileID: 21300000, guid: 573b098a23ea0b44c96c2e0b38067312, type: 3}
+  - {fileID: 21300000, guid: 345393023140c684bb850f73fadb4528, type: 3}
+  - {fileID: 21300000, guid: 342b276af33aa444a996b8edbef07112, type: 3}
+  - {fileID: 21300000, guid: 43183480e112a4746913e553630f764f, type: 3}
+  - {fileID: 21300000, guid: 282d238ed66f50348b437b5e7d3fd5ed, type: 3}
 --- !u!114 &5096182734401957726
 MonoBehaviour:
   m_ObjectHideFlags: 0
