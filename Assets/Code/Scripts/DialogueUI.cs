@@ -18,6 +18,7 @@ public class DialogueUI : MonoBehaviour
     private PlayerMovement lockedPlayer;
     private readonly List<KeyboardClapSource> lockedKeyboards = new List<KeyboardClapSource>();
     private MicClapDetector lockedMic;
+    private readonly List<EnemyAI> lockedEnemies = new List<EnemyAI>();
 
     void OnEnable()
     {
@@ -115,6 +116,19 @@ public class DialogueUI : MonoBehaviour
             mic.enabled = false;
             lockedMic = mic;
         }
+
+        foreach (EnemyAI enemy in FindObjectsOfType<EnemyAI>())
+        {
+            if (enemy.enabled)
+            {
+                enemy.enabled = false;
+
+                Rigidbody2D rb = enemy.GetComponent<Rigidbody2D>();
+                if (rb != null) rb.velocity = Vector2.zero;
+
+                lockedEnemies.Add(enemy);
+            }
+        }
     }
 
     void UnlockInput()
@@ -137,6 +151,13 @@ public class DialogueUI : MonoBehaviour
             lockedMic.enabled = true;
             lockedMic = null;
         }
+
+        foreach (EnemyAI enemy in lockedEnemies)
+        {
+            if (enemy != null)
+                enemy.enabled = true;
+        }
+        lockedEnemies.Clear();
     }
 
 }
