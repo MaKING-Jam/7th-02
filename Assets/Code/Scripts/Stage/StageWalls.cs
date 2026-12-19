@@ -14,6 +14,10 @@ public class StageWalls : MonoBehaviour
     [SerializeField] Tilemap floorMap;
     [SerializeField] TileBase floorTile;
 
+    [Header("바깥벽 (플레이할 때만 채움)")]
+    [Tooltip("벽 전체를 둘러싼 범위 밖을 몇 칸 더 벽으로 채울지. 카메라에 벽 너머가 보이지 않을 만큼 필요.")]
+    [SerializeField, Min(0)] int outerThickness = 16;
+
     // 마지막으로 그린 벽 상태. 씬을 열 때마다 다시 그리지 않도록 저장
     [SerializeField, HideInInspector] List<RectInt> painted = new List<RectInt>();
 
@@ -27,9 +31,16 @@ public class StageWalls : MonoBehaviour
         floorTile = floorTileAsset;
     }
 
+    void Awake()
+    {
+        // 씬 파일이 커지지 않도록 저장하지 않고 플레이를 시작할 때 채움
+        if (Application.isPlaying) PaintOuter();
+    }
+
 #if UNITY_EDITOR
     void Update()
     {
+        if (Application.isPlaying) return; // 다시 그리면 바깥벽이 지워짐
         if (!wallTile) return;
         Collect();
         if (!Same(rects, painted)) Paint();
@@ -73,10 +84,7 @@ public class StageWalls : MonoBehaviour
         map.CompressBounds();
 
         PaintFloor();
-
-        // 벽 충돌 모양을 바로 계산. 안 하면 빈 모양으로 씬에 저장되어 벽을 통과하게 됨
-        if (TryGetComponent(out TilemapCollider2D tileCollider)) tileCollider.ProcessTilemapChanges();
-        if (TryGetComponent(out CompositeCollider2D composite)) composite.GenerateGeometry();
+        UpdateCollider();
 
         painted.Clear();
         painted.AddRange(rects);
@@ -90,6 +98,34 @@ public class StageWalls : MonoBehaviour
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
         }
 #endif
+    }
+
+    // 벽 충돌 모양을 바로 계산. 안 하면 빈 모양으로 씬에 저장되어 벽을 통과하게 됨
+    void UpdateCollider()
+    {
+        if (TryGetComponent(out TilemapCollider2D tileCollider)) tileCollider.ProcessTilemapChanges();
+        if (TryGetComponent(out CompositeCollider2D composite)) composite.GenerateGeometry();
+    }
+
+    void PaintOuter()
+    {
+        if (!wallTile || outerThickness <= 0) return;
+
+        var map = GetComponent<Tilemap>();
+        map.CompressBounds();
+        BoundsInt inner = map.cellBounds;
+        if (inner.size.x <= 0 || inner.size.y <= 0) return;
+
+        var cells = new List<Vector3Int>();
+        for (int x = inner.xMin - outerThickness; x < inner.xMax + outerThickness; x++)
+            for (int y = inner.yMin - outerThickness; y < inner.yMax + outerThickness; y++)
+                if (x < inner.xMin || x >= inner.xMax || y < inner.yMin || y >= inner.yMax)
+                    cells.Add(new Vector3Int(x, y, 0));
+
+        var tiles = new TileBase[cells.Count];
+        System.Array.Fill(tiles, wallTile);
+        map.SetTiles(cells.ToArray(), tiles);
+        UpdateCollider();
     }
 
     void PaintFloor()
