@@ -36,6 +36,7 @@ public class Letter : MonoBehaviour
         if (GameManager.I == null) return;
 
         taken = true; // 플레이어 콜라이더가 여러 개여도 한 번만 처리
+        AudioManager.PlayPaper();  
         GameManager.I.CollectLetter(letterId, title, body);
         if (LetterUI.I != null) LetterUI.I.Show(title, body);
         Destroy(gameObject);

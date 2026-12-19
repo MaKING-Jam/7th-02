@@ -50,6 +50,7 @@ public class FinalLetter : MonoBehaviour
         if (taken || !c.CompareTag("Player")) return;
         if (GameManager.I == null) return;
         taken = true;
+        AudioManager.PlayPaper();  
 
         bool isTrue = GameManager.I.HasAllPreviousLetters;
         string title = isTrue ? trueTitle : normalTitle;
