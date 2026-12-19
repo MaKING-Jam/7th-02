@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using TMPro;
 using UnityEngine;
 
 /// 주운 편지를 대사창(DialoguePanel)에 보여 준다. GameManager 프리팹에 붙인다.
@@ -12,6 +13,8 @@ public class LetterDialogue : MonoBehaviour
     [SerializeField, Range(30, 100)] int textSize = 80;
     [Tooltip("글자 양옆 여백 (화면 가로 1920 기준)")]
     [SerializeField, Min(0f)] float sideMargin = 120f;
+    [Tooltip("대사창 위쪽에서 제목까지의 거리")]
+    [SerializeField, Min(0f)] float topMargin = 28f;
     [SerializeField] Color titleColor = new Color(1f, 0.82f, 0.35f);
 
     static LetterDialogue instance;
@@ -53,6 +56,7 @@ public class LetterDialogue : MonoBehaviour
         holder.SetActive(false);
         dialogue = Instantiate(dialoguePrefab, holder.transform, false);
         dialogue.lines = MakePages(title, body);
+        dialogue.instantCharacters = title.Length + 1; // 제목과 줄바꿈은 타이핑하지 않고 계속 보여 줌
 
         paused = true;
         Time.timeScale = 0f;
@@ -60,8 +64,18 @@ public class LetterDialogue : MonoBehaviour
 
         dialogue.transform.SetParent(health.gameOverPanel.transform.parent, false);
         dialogue.gameObject.SetActive(true);
+        FixTitlePosition();
         Destroy(holder);
         StartCoroutine(WaitForClose());
+    }
+
+    // 글자를 위쪽에 맞춰, 문단의 줄 수가 달라도 제목이 같은 자리에 있게 한다
+    void FixTitlePosition()
+    {
+        TMP_Text text = dialogue.dialogueText;
+        float panelHeight = ((RectTransform)dialogue.transform).rect.height;
+        text.verticalAlignment = VerticalAlignmentOptions.Top;
+        text.margin = new Vector4(0f, (text.rectTransform.rect.height - panelHeight) * 0.5f + topMargin, 0f, 0f);
     }
 
     string[] MakePages(string title, string body)
