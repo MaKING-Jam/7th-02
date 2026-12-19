@@ -8,8 +8,8 @@ namespace CurtainCall.Clap
     /// </summary>
     public sealed class MicrophoneStream
     {
-        /// <summary>한 번에 읽는 샘플 개수 (약 23ms 분량).</summary>
-        public const int ReadSize = 1024;
+        /// <summary>한 번에 읽는 샘플 개수 (약 186ms 분량). 프레임이 느려도 소리를 버리지 않을 만큼 넉넉하게 잡음.</summary>
+        public const int ReadSize = 8192;
 
         readonly int requestedSampleRate;
         readonly float[] buffer = new float[ReadSize];

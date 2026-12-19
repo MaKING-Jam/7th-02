@@ -168,6 +168,29 @@ namespace CurtainCall.Clap.Tests
             Assert.AreEqual(6, Run(NewAnalyzer(), signal.Data, chunkSize).Count);
         }
 
+        [TestCase(60)]
+        [TestCase(40)]
+        [TestCase(30)]
+        [TestCase(20)]
+        [TestCase(10)]
+        public void SlowFrames_AllClapsDetected(int fps)
+        {
+            // 프레임마다 최근 ReadSize개만 읽고 넘친 앞부분은 건너뜀 (MicrophoneStream과 같은 방식)
+            var signal = new Signal(6.0);
+            for (int i = 0; i < 10; i++) signal.Clap(0.3 + i * 0.53, 0.8f);
+            var analyzer = NewAnalyzer();
+            int frame = Rate / fps;
+            int claps = 0;
+            for (int pos = 0; pos + frame <= signal.Data.Length; pos += frame)
+            {
+                int dropped = Math.Max(0, frame - MicrophoneStream.ReadSize);
+                analyzer.Skip(dropped);
+                if (analyzer.Process(signal.Data, pos + dropped, frame - dropped, out _)) claps++;
+            }
+
+            Assert.AreEqual(10, claps);
+        }
+
         [Test]
         public void Skip_AdvancesTime_ForRefractory()
         {
