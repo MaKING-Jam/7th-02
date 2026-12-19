@@ -1,0 +1,19 @@
+{
+    "name": "CurtainCall.Clap.Editor",
+    "rootNamespace": "CurtainCall.Clap.Editor",
+    "references": [
+        "CurtainCall.Clap",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

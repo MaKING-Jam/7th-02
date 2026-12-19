@@ -5,7 +5,7 @@ namespace CurtainCall.Clap
     /// <summary>
     /// 마이크 소리를 받아 박수인지 확인하고, 박수면 ClapInput으로 신호 보냄.
     /// ClapInput.MicEnabled에 맞춰 마이크를 켜고 끔. 마이크를 못 쓰면 경고 후 Space로 되돌림.
-    /// 캘리브레이션 화면은 Instance의 Threshold, LoudClapPeak, NoiseFloor, CurrentLevel 사용.
+    /// 저장된 캘리브레이션 값과 감도를 읽어 쓰고, 저장값이 바뀌면 바로 다시 읽음.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MicClapDetector : MonoBehaviour
@@ -20,7 +20,8 @@ namespace CurtainCall.Clap
         bool running;
         float lastSampleTime;
         float inspectorThreshold;
-        float inspectorLoudPeak;
+        float inspectorSoftAverage;
+        float inspectorLoudAverage;
 
         public static MicClapDetector Instance { get; private set; }
 
@@ -35,16 +36,33 @@ namespace CurtainCall.Clap
             }
         }
 
-        /// <summary>세기 1.0이 되는 소리 크기. 바꾸면 PlayerPrefs "ClapLoudPeak"에 저장.</summary>
-        public float LoudClapPeak
+        /// <summary>세기 0.1이 되는 박수 평균 크기. 바꾸면 PlayerPrefs "ClapSoftAverage"에 저장.</summary>
+        public float SoftClapAverage
         {
-            get => settings.loudClapPeak;
+            get => settings.softClapAverage;
             set
             {
-                settings.loudClapPeak = Mathf.Clamp(value, 0.01f, 1f);
-                ClapCalibrationStore.SaveLoudPeak(settings.loudClapPeak);
+                settings.softClapAverage = Mathf.Clamp(value, 0.001f, 1f);
+                ClapCalibrationStore.SaveSoftAverage(settings.softClapAverage);
             }
         }
+
+        /// <summary>세기 1.0이 되는 박수 평균 크기. 바꾸면 PlayerPrefs "ClapLoudAverage"에 저장.</summary>
+        public float LoudClapAverage
+        {
+            get => settings.loudClapAverage;
+            set
+            {
+                settings.loudClapAverage = Mathf.Clamp(value, 0.001f, 1f);
+                ClapCalibrationStore.SaveLoudAverage(settings.loudClapAverage);
+            }
+        }
+
+        /// <summary>마지막으로 인정된 박수의 평균 크기. 디버그 화면용.</summary>
+        public float LastClapAverage => running ? analyzer.LastClapAverage : 0f;
+
+        /// <summary>실제로 판단에 쓰는 기준값 (Threshold × 감도). 레벨 미터 표시용.</summary>
+        public float ActiveThreshold => settings.ActiveThreshold;
 
         /// <summary>주변 소음 크기.</summary>
         public float NoiseFloor => running ? analyzer.NoiseFloor : 0f;
@@ -65,7 +83,8 @@ namespace CurtainCall.Clap
         {
             ClapCalibrationStore.Clear();
             settings.threshold = inspectorThreshold;
-            settings.loudClapPeak = inspectorLoudPeak;
+            settings.softClapAverage = inspectorSoftAverage;
+            settings.loudClapAverage = inspectorLoudAverage;
         }
 
         void Awake()
@@ -79,11 +98,34 @@ namespace CurtainCall.Clap
             Instance = this;
             stream = new MicrophoneStream(RequestedSampleRate);
             inspectorThreshold = settings.threshold;
-            inspectorLoudPeak = settings.loudClapPeak;
+            inspectorSoftAverage = settings.softClapAverage;
+            inspectorLoudAverage = settings.loudClapAverage;
             ClapCalibrationStore.LoadInto(settings);
         }
 
-        void OnDisable() => StopMic();
+        void OnEnable()
+        {
+            if (Instance != this) return;
+            ClapCalibrationStore.Changed += ReloadSaved;
+            ClapInput.MicEnabledChanged += HandleMicEnabledChanged;
+        }
+
+        void OnDisable()
+        {
+            if (Instance != this) return;
+            ClapCalibrationStore.Changed -= ReloadSaved;
+            ClapInput.MicEnabledChanged -= HandleMicEnabledChanged;
+            StopMic();
+        }
+
+        // 캘리브레이션 결과나 감도가 바뀌면 바로 반영
+        void ReloadSaved() => ClapCalibrationStore.LoadInto(settings);
+
+        // 꺼지면 다음 프레임을 기다리지 않고 바로 마이크 반납 (캘리브레이션 화면이 이어서 마이크를 씀)
+        void HandleMicEnabledChanged(bool enabled)
+        {
+            if (!enabled) StopMic();
+        }
 
         void OnDestroy()
         {
@@ -92,18 +134,21 @@ namespace CurtainCall.Clap
 
         void Update()
         {
-            if (running && IsDisconnected())
+            if (ClapInput.MicEnabled && !running) StartMic();
+            else if (!ClapInput.MicEnabled && running) StopMic();
+            if (!running) return;
+
+            // 게임이 멈췄다 돌아온 경우(창 전환, 버벅임)는 끊김으로 보지 않음
+            if (Time.unscaledDeltaTime > StallTimeoutSeconds) lastSampleTime = Time.unscaledTime;
+            Pump();
+
+            if (IsDisconnected())
             {
                 const string reason = "마이크 연결이 끊겼습니다.";
                 Debug.LogWarning($"[Clap] {reason} Space 키로 바꿉니다.", this);
                 StopMic();
                 ClapInput.FallBackToKeyboard(reason);
             }
-
-            if (ClapInput.MicEnabled && !running) StartMic();
-            else if (!ClapInput.MicEnabled && running) StopMic();
-
-            if (running) Pump();
         }
 
         void StartMic()
@@ -134,8 +179,8 @@ namespace CurtainCall.Clap
 
             lastSampleTime = Time.unscaledTime;
             if (dropped > 0) analyzer.Skip(dropped);
-            if (analyzer.Process(stream.Buffer, offset, count, out float peak))
-                ClapInput.Raise(analyzer.PeakToStrength(peak));
+            if (analyzer.Process(stream.Buffer, offset, count, out _))
+                ClapInput.Raise(analyzer.AverageToStrength(analyzer.LastClapAverage));
         }
 
         bool IsDisconnected() =>

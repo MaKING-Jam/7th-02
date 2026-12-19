@@ -44,9 +44,16 @@ namespace CurtainCall.Clap
         /// </summary>
         public static bool CanUseMic(out string reason) => MicrophoneStream.IsAvailable(out reason);
 
+        /// <summary>
+        /// true면 박수 신호를 보내지 않음. 캘리브레이션 화면이 떠 있는 동안 게임 쪽으로 박수가 새지 않게 막는 용도.
+        /// 일시정지 메뉴 등에서도 사용 가능.
+        /// </summary>
+        public static bool Blocked { get; set; }
+
         /// <summary>박수 신호 보내기. 마이크, 키보드 쪽에서 호출.</summary>
         public static void Raise(float strength)
         {
+            if (Blocked) return;
             strength = Mathf.Clamp01(strength);
             Debug.Log("Clap");
             OnClap?.Invoke(strength);
@@ -67,6 +74,7 @@ namespace CurtainCall.Clap
             MicEnabledChanged = null;
             micEnabled = false;
             MicFailReason = null;
+            Blocked = false;
         }
     }
 }
