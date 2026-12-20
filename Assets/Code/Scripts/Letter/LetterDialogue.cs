@@ -45,7 +45,7 @@ public class LetterDialogue : MonoBehaviour
     {
         // 하트와 게임오버 화면이 있는 Canvas에 띄운다
         PlayerHealth health = FindObjectOfType<PlayerHealth>();
-        if (dialoguePrefab == null || health == null || health.gameOverPanel == null)
+        if (dialoguePrefab == null || health == null || health.StageCanvas == null)
         {
             Debug.LogWarning("LetterDialogue: 대사창 프리팹이나 Canvas가 없어 편지를 띄울 수 없음", this);
             return;
@@ -62,7 +62,7 @@ public class LetterDialogue : MonoBehaviour
         Time.timeScale = 0f;
         SettingsWindow.Blocked = true; // 설정창을 닫으면 시간이 다시 흐르므로 열리지 않게 막음
 
-        dialogue.transform.SetParent(health.gameOverPanel.transform.parent, false);
+        dialogue.transform.SetParent(health.StageCanvas, false);
         dialogue.gameObject.SetActive(true);
         FixTitlePosition();
         Destroy(holder);

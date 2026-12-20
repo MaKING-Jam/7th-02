@@ -9,9 +9,12 @@ public class PlayerHealth : MonoBehaviour
     public int maxLife = 3;              //최대 라이프
     public float invincibleTime = 1f;    //맞은 뒤 무적 시간(초)
     public Image[] hearts;               //하트 Image 3개
-    public GameObject gameOverPanel;     //게임오버 화면
+    public GameObject gameOverPrefab;     //게임오버 화면
 
     private int currentLife;
+    public bool IsGameOver => currentLife <= 0;
+    public Transform StageCanvas =>                // 하트가 있는 스테이지 Canvas
+        hearts.Length > 0 && hearts[0] != null ? hearts[0].canvas.rootCanvas.transform : null;
     private float invincibleTimer;
     private SpriteRenderer sr;
 
@@ -19,7 +22,6 @@ public class PlayerHealth : MonoBehaviour
     {
         currentLife = maxLife;
         sr = GetComponentInChildren<SpriteRenderer>();
-        gameOverPanel.SetActive(false);
         UpdateHearts();
     }
 
@@ -64,7 +66,7 @@ public class PlayerHealth : MonoBehaviour
                 MicClapDetector.Instance.enabled = false;
 
             AudioManager.StopChase();
-            gameOverPanel.SetActive(true);    //게임오버 화면 띄우기
+            Instantiate(gameOverPrefab);    //게임오버 화면 띄우기
         }
         else
             invincibleTimer = invincibleTime; //2초 무적 시작

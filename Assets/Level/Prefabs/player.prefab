@@ -179,7 +179,7 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
-  gameOverPanel: {fileID: 0}
+  gameOverPrefab: {fileID: 3062112370664825473, guid: 94e5701dbeb6d4d4fb843172d87cf868, type: 3}
 --- !u!114 &8757338197094956336
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -357,6 +357,12 @@ MonoBehaviour:
   cover: {fileID: 716582134}
   endingText: {fileID: 1463210410}
   endingTextFadeTime: 1
+  curtain: {fileID: 1699563075}
+  curtainSound: {fileID: 264980389}
+  curtainDownTime: 4
+  curtainHoldTime: 1
+  curtainShade: 0.5
+  shadeTime: 1
   dialoguePrefab: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
   titleScene: Title
   stagePicture: {fileID: 21300000, guid: 2a19b8c4b1d257543a93c97521d949d7, type: 3}
@@ -372,7 +378,8 @@ MonoBehaviour:
   bowDepth: 0.14
   afterBowTime: 0.6
   ghostLines:
-  - "\uC5D8\uB808\uB098, \uD14C\uC624, \uB9C8\uB9AC: \uACE0\uB9C8\uC6CC. \uC6B0\uB9AC\uAC00 \uBC1B\uC9C0 \uBABB\uD55C \uBC15\uC218\uC600\uC5B4."
+  - "\uC5D8\uB808\uB098, \uD14C\uC624, \uB9C8\uB9AC: \uACE0\uB9C8\uC6CC. \uC6B0\uB9AC\uAC00
+    \uBC1B\uC9C0 \uBABB\uD55C \uBC15\uC218\uC600\uC5B4."
   glowTime: 1.2
   vanishTime: 2
   riseHeight: 130
@@ -391,16 +398,10 @@ MonoBehaviour:
   posterZoom: 1.9
   posterZoomTime: 4
   posterHoldTime: 0.5
-  curtain: {fileID: 1699563075}
-  curtainSound: {fileID: 264980389}
-  curtainDownTime: 4
   musicDelay: 2
-  curtainHoldTime: 1
   lastLines:
   - "\uC9C4\uC9DC \uCEE4\uD2BC\uCF5C\uC740, \uC9C4\uC2E4\uC774 \uBB34\uB300\uC5D0
     \uC624\uB97C \uB54C\uC774\uB2E4."
-  curtainShade: 0.5
-  shadeTime: 1
 --- !u!114 &264980391
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1026,6 +1027,7 @@ GameObject:
   - component: {fileID: 1338458832}
   - component: {fileID: 1338458831}
   - component: {fileID: 1338458830}
+  - component: {fileID: 1338458833}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -1107,6 +1109,50 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1338458833
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1338458829}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_RenderShadows: 1
+  m_RequiresDepthTextureOption: 2
+  m_RequiresOpaqueTextureOption: 2
+  m_CameraType: 0
+  m_Cameras: []
+  m_RendererIndex: -1
+  m_VolumeLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_VolumeTrigger: {fileID: 0}
+  m_VolumeFrameworkUpdateModeOption: 2
+  m_RenderPostProcessing: 0
+  m_Antialiasing: 0
+  m_AntialiasingQuality: 2
+  m_StopNaN: 0
+  m_Dithering: 0
+  m_ClearDepth: 1
+  m_AllowXRRendering: 1
+  m_AllowHDROutput: 1
+  m_UseScreenCoordOverride: 0
+  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
+  m_RequiresDepthTexture: 0
+  m_RequiresColorTexture: 0
+  m_Version: 2
+  m_TaaSettings:
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
 --- !u!1 &1463210409
 GameObject:
   m_ObjectHideFlags: 0

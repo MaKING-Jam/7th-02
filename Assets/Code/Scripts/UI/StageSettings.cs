@@ -94,7 +94,7 @@ public class StageSettings : MonoBehaviour
     // 편지도 게임을 멈추므로, 그 위에서 설정창을 닫으면 편지를 읽는 중에 게임이 다시 흐름
     private void UpdateBlocking()
     {
-        bool gameOver = health != null && health.gameOverPanel != null && health.gameOverPanel.activeInHierarchy;
+        bool gameOver = health != null && health.StageCanvas != null && health.IsGameOver;
         bool readingLetter = LetterUI.I != null && LetterUI.I.IsOpen;
         bool shouldBlock = gameOver || readingLetter;
         if (shouldBlock == blocking) return;

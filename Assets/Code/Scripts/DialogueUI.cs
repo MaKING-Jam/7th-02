@@ -36,8 +36,7 @@ public class DialogueUI : MonoBehaviour
     private AudioSource typingSource;
 
     private PlayerMovement lockedPlayer;
-    private readonly List<KeyboardClapSource> lockedKeyboards = new List<KeyboardClapSource>();
-    private MicClapDetector lockedMic;
+    private bool lockedClap;
     private readonly List<EnemyAI> lockedEnemies = new List<EnemyAI>();
 
     void OnEnable()
@@ -178,6 +177,7 @@ public class DialogueUI : MonoBehaviour
 
     void LockInput()
     {
+        // 이동
         PlayerMovement movement = FindObjectOfType<PlayerMovement>();
         if (movement != null && movement.enabled)
         {
@@ -185,22 +185,14 @@ public class DialogueUI : MonoBehaviour
             lockedPlayer = movement;
         }
 
-        foreach (KeyboardClapSource keyboard in FindObjectsOfType<KeyboardClapSource>())
+        // 박수 (Space, 마이크 모두)
+        if (!ClapInput.Blocked)
         {
-            if (keyboard.enabled)
-            {
-                keyboard.enabled = false;
-                lockedKeyboards.Add(keyboard);
-            }
+            ClapInput.Blocked = true;
+            lockedClap = true;
         }
 
-        MicClapDetector mic = MicClapDetector.Instance;
-        if (mic != null && mic.enabled)
-        {
-            mic.enabled = false;
-            lockedMic = mic;
-        }
-
+        // 적 이동
         foreach (EnemyAI enemy in FindObjectsOfType<EnemyAI>())
         {
             if (enemy.enabled)
@@ -217,25 +209,21 @@ public class DialogueUI : MonoBehaviour
 
     void UnlockInput()
     {
+        // 이동
         if (lockedPlayer != null)
         {
             lockedPlayer.enabled = true;
             lockedPlayer = null;
         }
 
-        foreach (KeyboardClapSource keyboard in lockedKeyboards)
+        // 박수
+        if (lockedClap)
         {
-            if (keyboard != null)
-                keyboard.enabled = true;
-        }
-        lockedKeyboards.Clear();
-
-        if (lockedMic != null)
-        {
-            lockedMic.enabled = true;
-            lockedMic = null;
+            ClapInput.Blocked = false;
+            lockedClap = false;
         }
 
+        // 적 이동
         foreach (EnemyAI enemy in lockedEnemies)
         {
             if (enemy != null)

@@ -66,7 +66,8 @@ public class FirstEnemyDialogue : MonoBehaviour
 
         // 하트와 게임오버 화면이 있는 Canvas에 생성
         PlayerHealth health = FindObjectOfType<PlayerHealth>();
-        if (health != null && health.gameOverPanel != null) canvas = health.gameOverPanel.transform.parent;
+        if (health != null && health.hearts.Length > 0 && health.hearts[0] != null)
+            canvas = health.hearts[0].canvas.rootCanvas.transform;
         if (canvas != null && dialoguePrefab != null) return true;
 
         Debug.LogWarning("FirstEnemyDialogue: 대사창 프리팹이나 Canvas가 없어 대사 출력 불가", this);
