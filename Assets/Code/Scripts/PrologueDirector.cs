@@ -16,6 +16,9 @@ public class PrologueDirector : MonoBehaviour
     [Header("대사")]
     [SerializeField] private GameObject dialoguePanel;    //DialogueUI가 붙은 대사창
 
+    [Header("박수갈채")]
+    [SerializeField] private PrologueApplause applausePrefab; //출구와 같은 박수 게이지 (PrologueApplause 프리팹). 비우면 생략
+
     [Header("눈 깜빡임")]
     [SerializeField] private Image fadeImage;             //화면을 덮는 검은 Image
     [SerializeField] private int blinkCount = 2;          //깜빡이는 횟수
@@ -114,7 +117,16 @@ public class PrologueDirector : MonoBehaviour
             calibrationDone = true;
         });
         yield return new WaitUntil(() => calibrationDone);
-        // 4. 루시앙 환호가 끝날 때까지 기다린 뒤 눈 깜빡임
+
+        // 4. 박수갈채 게이지를 채울 때까지 대기
+        if (applausePrefab != null)
+        {
+            PrologueApplause applause = Instantiate(applausePrefab);
+            yield return applause.Play();
+            Destroy(applause.gameObject);
+        }
+
+        // 5. 루시앙 환호가 끝날 때까지 기다린 뒤 눈 깜빡임
         float cheerLength = AudioManager.PlayLucienCheer();
         if (cheerLength > 0f) yield return ShakeCamera(cheerLength);
         yield return new WaitForSeconds(delayBeforeBlink);
