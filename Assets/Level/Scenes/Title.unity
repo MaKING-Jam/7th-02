@@ -774,7 +774,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Curtain Call
+  m_text: CURTAIN CALL
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ac65d3d86d59feb4b8f92a62272a3c2f, type: 2}
   m_sharedMaterial: {fileID: 2861282942547647264, guid: ac65d3d86d59feb4b8f92a62272a3c2f, type: 2}
