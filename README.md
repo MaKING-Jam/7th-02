@@ -31,10 +31,10 @@
 
 | 이름 | GitHub | 역할 | 담당 |
 |---|---|---|---|
-| 박정현 | [dynebuck](https://github.com/dynebuck) | 기획 · 팀장 | 게임 기획, 스테이지 설계, 일정 관리, 발표 |
-| 김나은 | [naeun0825](https://github.com/naeun0825) | 프로그래머 | 라이프 3개 · 피격 · 무적 · 게임오버, 적 AI |
-| 최수연 | [sunny6312](https://github.com/sunny6312) | 프로그래머 | 플레이어 · WASD 이동, 타일맵 스테이지 배치, 출구 · 스테이지 전환 |
-| 최은별 | [dmsquf03](https://github.com/dmsquf03) | 프로그래머 | 마이크 박수 인식 (Space 대체), 파동 · 벽 드러내기, 적에게 박수 위치 전달, 감도 보정 |
+| 박정현 | [dynebuck](https://github.com/dynebuck) | 기획 · 팀장 | 스테이지 1~7 맵 디자인, 타이틀 이미지와 음악, README와 AI 사용 내역 문서 |
+| 김나은 | [naeun0825](https://github.com/naeun0825) | 프로그래머 | 라이프(하트), 게임오버, 적 AI, 대화 UI, 타이틀·프롤로그 씬, 출구와 화면 전환 |
+| 최수연 | [sunny6312](https://github.com/sunny6312) | 프로그래머 | 플레이어 이동, 벽 충돌, 카메라 추적, 편지 시스템, 설정창 UI, 프롤로그 연출 |
+| 최은별 | [dmsquf03](https://github.com/dmsquf03) | 프로그래머 | 마이크·Space 박수 인식, 감도 보정, 박수 파동, 적 추적, 오디오, 엔딩 컷씬 |
 
 ## 5. 주제 『박수』에 대한 해석 및 반영 방식
 
@@ -104,7 +104,7 @@
 
 ## AI 사용 고지
 
-메이킹잼 규정에 따라 생성형 AI 사용 내역을 밝힐 예정입니다. 
+메이킹잼 규정에 따라 생성형 AI 사용 내역을 [AI_DISCLOSURE.md](AI_DISCLOSURE.md)에 정리할 예정입니다. 
 
 | 도구 | 사용 범위 |
 |---|---|
