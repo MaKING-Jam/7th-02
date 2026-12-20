@@ -82,7 +82,7 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 5c192aa0ce8117c4694b641b139faaae, type: 3}
     volume: 0.5
   lucienSong:
-    clip: {fileID: 8300000, guid: d2af0c0d2f04ec946b35331964424460, type: 3}
+    clip: {fileID: 8300000, guid: e182e9faecb71c1429229c06417122d1, type: 3}
     volume: 0.5
   trueEndingApplause:
     clip: {fileID: 8300000, guid: 8371741c4de96c0479144f1a485f456c, type: 3}
