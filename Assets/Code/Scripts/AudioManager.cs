@@ -74,6 +74,9 @@ public class AudioManager : MonoBehaviour
     private float chaseFade;    // 0~1
     private bool chaseStopped;  // 게임오버. 씬을 다시 불러올 때까지 재생 안 함
 
+    /// <summary>true면 박수를 쳐도 파동소리 생략. 파동이 보이지 않는 프롤로그 박수갈채용.</summary>
+    public static bool WaveMuted { get; set; }
+
     /// <summary>적에게 맞았을 때.</summary>
     public static void PlayHurt() { if (instance != null) instance.PlayHurtSafely(); }
 
@@ -184,7 +187,7 @@ public class AudioManager : MonoBehaviour
         float scale = Mathf.Lerp(weakClapVolume, 1f, strength);
         if (!ClapInput.MicEnabled) PlaySfx(clap, scale);
 
-        PlayWave(scale);
+        if (!WaveMuted) PlayWave(scale);
     }
 
     // PlayOneShot은 중간부터 재생할 수 없어 clip과 time 사용. 다시 부르면 처음부터 재생
