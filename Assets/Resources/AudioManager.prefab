@@ -52,7 +52,7 @@ MonoBehaviour:
   sfxSource: {fileID: 4107000000000023}
   waveSource: {fileID: 4107000000000033}
   chaseSource: {fileID: 4107000000000043}
-  bgm: {fileID: 8300000, guid: 3d2e34a85e64cba458d027a79bcfea0e, type: 3}
+  bgm: {fileID: 8300000, guid: d3baa52f63e1eb14c69a95ebc0709e87, type: 3}
   trueEndingBgm: {fileID: 8300000, guid: a77876f5c3d2a1647a3b5186fdc21e83, type: 3}
   trueEndingBgmVolume: 0.7
   silentScenes:
@@ -62,8 +62,8 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: ee8bdef0b1ff13d4aa151692225da6fb, type: 3}
     volume: 1
   wave:
-    clip: {fileID: 8300000, guid: 73ff14d0a8d841c40913db7fe865f8ba, type: 3}
-    volume: 1
+    clip: {fileID: 8300000, guid: 6b957ba39d7ef06ce918c273c8cd7f80, type: 3}
+    volume: 0.9
   waveSkipSeconds: 1.3
   hurt:
     clip: {fileID: 8300000, guid: 7fb968afb77f27d46aca0682685132e1, type: 3}
@@ -74,16 +74,16 @@ MonoBehaviour:
     volume: 1
   paper:
     clip: {fileID: 8300000, guid: acd10b87f789267449b5cfcf25b95647, type: 3}
-    volume: 1
+    volume: 0.8
   breath:
     clip: {fileID: 8300000, guid: 95446901c3384ad3848b54f2c5097f16, type: 3}
     volume: 0.4
   lucienCheer:
     clip: {fileID: 8300000, guid: 5c192aa0ce8117c4694b641b139faaae, type: 3}
-    volume: 0.5
+    volume: 0.3
   lucienSong:
     clip: {fileID: 8300000, guid: e182e9faecb71c1429229c06417122d1, type: 3}
-    volume: 0.5
+    volume: 0.3
   trueEndingApplause:
     clip: {fileID: 8300000, guid: 8371741c4de96c0479144f1a485f456c, type: 3}
     volume: 0.7

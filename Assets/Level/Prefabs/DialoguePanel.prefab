@@ -229,5 +229,5 @@ MonoBehaviour:
   - "\"\uC73C\uC73D\u2026 \uC5EC\uAE30\uAC00 \uC5B4\uB514\uC9C0?\""
   - "\"\uC544\uBB34\uAC83\uB3C4 \uBCF4\uC774\uC9C0 \uC54A\uC544.\""
   typingSpeed: 0.05
-  typingSound: {fileID: 8300000, guid: 88380fdf6fbcf7f41803d64d6407acde, type: 3}
-  typingVolume: 1
+  typingSound: {fileID: 8300000, guid: c092dbb151e44f87ac40dc15d62540ef, type: 3}
+  typingVolume: 0.5
