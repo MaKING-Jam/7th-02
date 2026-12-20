@@ -35,6 +35,7 @@ public class TitleMenu : MonoBehaviour
     public void StartGame()
     {
         if (GameManager.I != null) GameManager.I.ResetAllLetters();   //새 게임이므로 편지 기록 지우기
+        FirstEnemyDialogue.ResetShown(); //첫 유령 대사도 다시 나오게 함
         SceneManager.LoadScene(prologueScene);
     }
 

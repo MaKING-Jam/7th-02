@@ -85,7 +85,7 @@ public class FirstEnemyDialogue : MonoBehaviour
         SettingsWindow.Blocked = false;
     }
 
-    // 플레이 시작마다 이전 플레이의 값 지우기
+    /// <summary>대사를 본 기록 지우기. 게임을 켤 때와 타이틀에서 새 게임을 누를 때 호출.</summary>
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => shown = false;
+    public static void ResetShown() => shown = false;
 }
