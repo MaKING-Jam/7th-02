@@ -1456,6 +1456,12 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4469622642440430733, guid: 4117513bbc7e50c41b0177d0a038f878, type: 3}
+      propertyPath: body
+      value: "\u201C\uB9AC\uD5C8\uC124 \uC911 \uC18C\uD488 \uACC4\uB2E8\uC774 \uBB34\uB108\uC84C\uB2E4.
+        \uB098\uC0AC\uAC00 \uC804\uBD80 \uD480\uB824 \uC788\uC5C8\uB2E4.\n\uC0AC\uACE0\uAC00
+        \uC544\uB2C8\uB2E4. \uB0B4\uC77C \uB2E8\uC7A5\uB2D8\uAED8 \uB9D0\uD574\uC57C\uACA0\uB2E4.\u201D"
+      objectReference: {fileID: 0}
     - target: {fileID: 4663450604883650993, guid: 4117513bbc7e50c41b0177d0a038f878, type: 3}
       propertyPath: m_Name
       value: Letter3

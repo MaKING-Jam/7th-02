@@ -2103,6 +2103,15 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8416162131670312528, guid: 0e4cb70691a83344190463b5711cc20c, type: 3}
+      propertyPath: body
+      value: "\u201C\uACF5\uC5F0 \uC911 \uC870\uBA85\uC774 \uB099\uD558\uD574 \uC8FC\uC5F0
+        \uBC30\uC6B0 \uB9C8\uB9AC\uAC00 \uC0AC\uB9DD\uD588\uB2E4. \n\uACE0\uC815\uC904\uC758
+        \uC808\uB2E8\uBA74\uC774 \uC9C0\uB098\uCE58\uAC8C \uAE68\uB057\uD558\uB2E4.
+        \n\uADF8\uB0A0 \uC870\uBA85\uC2E4 \uCD9C\uC785 \uAE30\uB85D\uC5D0\uB294 \uB8E8\uC2DC\uC559\uC758
+        \uC774\uB984\uC774 \uB0A8\uC544 \uC788\uB2E4...\n\uBCF4\uACE0\uC11C\uB294
+        \uB2E8\uC7A5\uC758 \uC9C0\uC2DC\uB85C \uD3D0\uAE30\uD55C\uB2E4.\u201D"
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
