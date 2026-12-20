@@ -398,7 +398,8 @@ MonoBehaviour:
   posterZoom: 1.9
   posterZoomTime: 4
   posterHoldTime: 0.5
-  musicDelay: 2
+  applauseDelay: 2
+  musicAfterApplause: 3
   lastLines:
   - "\uC9C4\uC9DC \uCEE4\uD2BC\uCF5C\uC740, \uC9C4\uC2E4\uC774 \uBB34\uB300\uC5D0
     \uC624\uB97C \uB54C\uC774\uB2E4."

@@ -54,7 +54,7 @@ MonoBehaviour:
   chaseSource: {fileID: 4107000000000043}
   bgm: {fileID: 8300000, guid: d3baa52f63e1eb14c69a95ebc0709e87, type: 3}
   trueEndingBgm: {fileID: 8300000, guid: a77876f5c3d2a1647a3b5186fdc21e83, type: 3}
-  trueEndingBgmVolume: 0.7
+  trueEndingBgmVolume: 0.5
   silentScenes:
   - Prologue
   - TrueEnding
@@ -86,7 +86,7 @@ MonoBehaviour:
     volume: 0.3
   trueEndingApplause:
     clip: {fileID: 8300000, guid: 8371741c4de96c0479144f1a485f456c, type: 3}
-    volume: 0.7
+    volume: 0.4
   weakClapVolume: 0.4
   chase:
     clip: {fileID: 8300000, guid: 300ba97ddedee4945aff6b03b226b50b, type: 3}
