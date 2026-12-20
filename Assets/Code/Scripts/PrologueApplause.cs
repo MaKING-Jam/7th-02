@@ -30,8 +30,17 @@ public class PrologueApplause : MonoBehaviour
 
     private float gauge;
 
-    private void OnEnable() => ClapInput.OnClap += HandleClap;
-    private void OnDisable() => ClapInput.OnClap -= HandleClap;
+    private void OnEnable()
+    {
+        ClapInput.OnClap += HandleClap;
+        AudioManager.WaveMuted = true; // 프롤로그에는 파동이 없으므로 파동소리 끄기
+    }
+
+    private void OnDisable()
+    {
+        ClapInput.OnClap -= HandleClap;
+        AudioManager.WaveMuted = false;
+    }
 
     /// <summary>게이지를 다 채우고 성공 문구가 끝날 때까지 진행.</summary>
     public IEnumerator Play()

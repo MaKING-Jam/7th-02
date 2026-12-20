@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using CurtainCall.Clap;
@@ -29,10 +30,12 @@ public class AudioManager : MonoBehaviour
 
     [Header("배경음악 (크기는 Bgm 오브젝트의 Volume으로 조절)")]
     [SerializeField] private AudioClip bgm;
-    [Tooltip("진엔딩의 마지막 막이 내려오는 소리 뒤에 한 번만 재생.")]
+    [Tooltip("진엔딩의 마지막 박수갈채에 이어 한 번만 재생.")]
     [SerializeField] private AudioClip trueEndingBgm;
     [Tooltip("진엔딩 노래만의 음량 비율. Bgm 오브젝트 Volume과 설정창 음량에 곱해짐.")]
     [SerializeField, Range(0f, 1f)] private float trueEndingBgmVolume = 0.7f;
+    [Tooltip("진엔딩 노래가 무음에서 원래 크기까지 커지는 시간 (초).")]
+    [SerializeField, Min(0f)] private float trueEndingBgmFadeTime = 3f;
     [Tooltip("배경음악을 틀지 않을 씬 이름.")]
     [SerializeField] private string[] silentScenes = { "Prologue", "TrueEnding" };
 
@@ -52,7 +55,9 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private Sound lucienCheer;
     [Tooltip("프롤로그 맨 처음, 루시앙 노래 이미지와 함께 나오는 노래.")]
     [SerializeField] private Sound lucienSong;
-    [Tooltip("진엔딩 노래가 시작될 때 함께 한 번 재생하는 박수갈채. 크기는 volume으로 조절.")]
+    [Tooltip("진엔딩에서 유령이 한 명씩 사라질 때마다 재생.")]
+    [SerializeField] private Sound ghostVanish;
+    [Tooltip("진엔딩의 마지막 막이 다 내려온 뒤 노래보다 먼저 한 번 재생하는 박수갈채. 크기는 volume으로 조절.")]
     [SerializeField] private Sound trueEndingApplause;
     [Tooltip("가장 약한 박수의 음량 비율. 셀수록 1에 가까워짐.")]
     [SerializeField, Range(0f, 1f)] private float weakClapVolume = 0.4f;
@@ -73,6 +78,11 @@ public class AudioManager : MonoBehaviour
     private float lastChaseTime = float.NegativeInfinity;
     private float chaseFade;    // 0~1
     private bool chaseStopped;  // 게임오버. 씬을 다시 불러올 때까지 재생 안 함
+    private Coroutine songFade; // 진엔딩 노래가 커지는 중
+    private float songFullVolume;
+
+    /// <summary>true면 박수를 쳐도 파동소리 생략. 파동이 보이지 않는 프롤로그 박수갈채용.</summary>
+    public static bool WaveMuted { get; set; }
 
     /// <summary>적에게 맞았을 때.</summary>
     public static void PlayHurt() { if (instance != null) instance.PlayHurtSafely(); }
@@ -90,16 +100,15 @@ public class AudioManager : MonoBehaviour
     public static float PlayLucienCheer() => instance != null ? instance.PlayLong(instance.lucienCheer) : 0f;
     /// <summary>프롤로그 맨 처음의 루시앙 노래. 재생 길이(초)를 돌려줌. 소리가 없으면 0.</summary>
     public static float PlayLucienSong() => instance != null ? instance.PlayLong(instance.lucienSong) : 0f;
+    /// <summary>진엔딩에서 유령 한 명이 사라지기 시작할 때.</summary>
+    public static void PlayGhostVanish() { if (instance != null) instance.PlaySfx(instance.ghostVanish); }
     /// <summary>
-    /// 진엔딩의 마지막 막이 내려올 때 호출. 한 번만 재생. 박수갈채도 함께 재생.
+    /// 진엔딩의 마지막 막이 다 내려왔을 때의 박수갈채.
     /// 스피커 박수가 마이크 박수로 잡히지 않도록 나는 동안 마이크 박수 무시.
     /// </summary>
-    public static void PlayTrueEndingBgm()
-    {
-        if (instance == null) return;
-        instance.PlayTrueEndingSong();
-        instance.PlayLong(instance.trueEndingApplause);
-    }
+    public static void PlayTrueEndingApplause() { if (instance != null) instance.PlayLong(instance.trueEndingApplause); }
+    /// <summary>진엔딩 노래. 한 번만 재생하고 서서히 커짐.</summary>
+    public static void PlayTrueEndingBgm() { if (instance != null) instance.PlayTrueEndingSong(); }
     /// <summary>적이 움직이는 동안 계속 호출. 호출이 멈추면 소리도 서서히 사라짐. 적이 여럿이어도 소리는 하나.</summary>
     public static void KeepChase() { if (instance != null) instance.lastChaseTime = Time.time; }
 
@@ -152,6 +161,7 @@ public class AudioManager : MonoBehaviour
     // 같은 곡이 이미 재생 중이면 끊지 않고 이어감
     private void UpdateBgm(string sceneName)
     {
+        StopSongFade();
         if (bgm == null || Array.IndexOf(silentScenes, sceneName) >= 0)
         {
             bgmSource.Stop();
@@ -166,9 +176,32 @@ public class AudioManager : MonoBehaviour
     private void PlayTrueEndingSong()
     {
         if (trueEndingBgm == null) return;
+        StopSongFade();
         bgmSource.Stop();
         bgmSource.clip = null;
+        songFullVolume = bgmSource.volume;
+        songFade = StartCoroutine(FadeInSong());
         bgmSource.PlayOneShot(trueEndingBgm, trueEndingBgmVolume);
+    }
+
+    private IEnumerator FadeInSong()
+    {
+        for (float t = 0f; t < trueEndingBgmFadeTime; t += Time.deltaTime)
+        {
+            bgmSource.volume = songFullVolume * (t / trueEndingBgmFadeTime);
+            yield return null;
+        }
+        bgmSource.volume = songFullVolume;
+        songFade = null;
+    }
+
+    // 커지는 도중 씬이 바뀌어도 다음 배경음악이 작게 나오지 않도록 원래 크기로 되돌림
+    private void StopSongFade()
+    {
+        if (songFade == null) return;
+        StopCoroutine(songFade);
+        songFade = null;
+        bgmSource.volume = songFullVolume;
     }
 
     private void PlayBgm(AudioClip clip, bool loop)
@@ -184,7 +217,7 @@ public class AudioManager : MonoBehaviour
         float scale = Mathf.Lerp(weakClapVolume, 1f, strength);
         if (!ClapInput.MicEnabled) PlaySfx(clap, scale);
 
-        PlayWave(scale);
+        if (!WaveMuted) PlayWave(scale);
     }
 
     // PlayOneShot은 중간부터 재생할 수 없어 clip과 time 사용. 다시 부르면 처음부터 재생

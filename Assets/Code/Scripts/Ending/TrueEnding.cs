@@ -60,8 +60,10 @@ public class TrueEnding : EndingCutscene
     [SerializeField] private float posterHoldTime = 0.5f;
 
     [Header("4. 막과 마지막 대사")]
-    [Tooltip("막이 내려오기 시작한 뒤 노래가 나오기까지 (초). 지금 막 소리는 2초쯤이면 거의 안 들림.")]
-    [SerializeField, Min(0f)] private float musicDelay = 2f;
+    [Tooltip("막이 내려오기 시작한 뒤 박수갈채가 나오기까지 (초). Curtain Down Time과 같으면 막이 다 내려온 순간.")]
+    [SerializeField, Min(0f)] private float applauseDelay = 4f;
+    [Tooltip("박수갈채가 시작된 뒤 노래가 나오기까지 (초). 지금 박수갈채는 4.75초라 끝부분이 노래와 겹침.")]
+    [SerializeField, Min(0f)] private float musicAfterApplause = 3f;
     [SerializeField, TextArea] private string[] lastLines =
     {
         "진짜 커튼콜은, 진실이 무대에 오를 때다.",
@@ -90,7 +92,7 @@ public class TrueEnding : EndingCutscene
         yield return new WaitForSeconds(posterHoldTime);
 
         StartCoroutine(FadeOutSiren());
-        StartCoroutine(PlayMusicAfterCurtainSound());
+        StartCoroutine(PlayApplauseThenMusic());
         yield return LowerCurtain();
         yield return ShowDialogue(lastLines);
         yield return ShadeCurtain();
@@ -141,6 +143,7 @@ public class TrueEnding : EndingCutscene
         ghost.glow.color = color;
         if (ghost.body.TryGetComponent(out Image image)) image.enabled = false; // 흐려질 때 빛 아래로 몸이 비치지 않게 함
 
+        AudioManager.PlayGhostVanish();
         var rect = (RectTransform)ghost.body.transform;
         Vector2 start = rect.anchoredPosition;
         for (float t = 0f; t < vanishTime; t += Time.deltaTime)
@@ -195,9 +198,11 @@ public class TrueEnding : EndingCutscene
         sirenFade = 0f;
     }
 
-    private IEnumerator PlayMusicAfterCurtainSound()
+    private IEnumerator PlayApplauseThenMusic()
     {
-        yield return new WaitForSeconds(musicDelay);
+        yield return new WaitForSeconds(applauseDelay);
+        AudioManager.PlayTrueEndingApplause();
+        yield return new WaitForSeconds(musicAfterApplause);
         AudioManager.PlayTrueEndingBgm();
     }
 }
