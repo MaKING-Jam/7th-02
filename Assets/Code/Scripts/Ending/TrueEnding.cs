@@ -143,6 +143,7 @@ public class TrueEnding : EndingCutscene
         ghost.glow.color = color;
         if (ghost.body.TryGetComponent(out Image image)) image.enabled = false; // 흐려질 때 빛 아래로 몸이 비치지 않게 함
 
+        AudioManager.PlayGhostVanish();
         var rect = (RectTransform)ghost.body.transform;
         Vector2 start = rect.anchoredPosition;
         for (float t = 0f; t < vanishTime; t += Time.deltaTime)

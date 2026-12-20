@@ -55,6 +55,8 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private Sound lucienCheer;
     [Tooltip("프롤로그 맨 처음, 루시앙 노래 이미지와 함께 나오는 노래.")]
     [SerializeField] private Sound lucienSong;
+    [Tooltip("진엔딩에서 유령이 한 명씩 사라질 때마다 재생.")]
+    [SerializeField] private Sound ghostVanish;
     [Tooltip("진엔딩의 마지막 막이 다 내려온 뒤 노래보다 먼저 한 번 재생하는 박수갈채. 크기는 volume으로 조절.")]
     [SerializeField] private Sound trueEndingApplause;
     [Tooltip("가장 약한 박수의 음량 비율. 셀수록 1에 가까워짐.")]
@@ -98,6 +100,8 @@ public class AudioManager : MonoBehaviour
     public static float PlayLucienCheer() => instance != null ? instance.PlayLong(instance.lucienCheer) : 0f;
     /// <summary>프롤로그 맨 처음의 루시앙 노래. 재생 길이(초)를 돌려줌. 소리가 없으면 0.</summary>
     public static float PlayLucienSong() => instance != null ? instance.PlayLong(instance.lucienSong) : 0f;
+    /// <summary>진엔딩에서 유령 한 명이 사라지기 시작할 때.</summary>
+    public static void PlayGhostVanish() { if (instance != null) instance.PlaySfx(instance.ghostVanish); }
     /// <summary>
     /// 진엔딩의 마지막 막이 다 내려왔을 때의 박수갈채.
     /// 스피커 박수가 마이크 박수로 잡히지 않도록 나는 동안 마이크 박수 무시.
