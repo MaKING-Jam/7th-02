@@ -54,6 +54,7 @@ MonoBehaviour:
   chaseSource: {fileID: 4107000000000043}
   bgm: {fileID: 8300000, guid: 3d2e34a85e64cba458d027a79bcfea0e, type: 3}
   trueEndingBgm: {fileID: 8300000, guid: a77876f5c3d2a1647a3b5186fdc21e83, type: 3}
+  trueEndingBgmVolume: 0.7
   silentScenes:
   - Prologue
   - TrueEnding
@@ -77,6 +78,15 @@ MonoBehaviour:
   breath:
     clip: {fileID: 8300000, guid: 95446901c3384ad3848b54f2c5097f16, type: 3}
     volume: 0.4
+  lucienCheer:
+    clip: {fileID: 8300000, guid: 5c192aa0ce8117c4694b641b139faaae, type: 3}
+    volume: 0.5
+  lucienSong:
+    clip: {fileID: 8300000, guid: d2af0c0d2f04ec946b35331964424460, type: 3}
+    volume: 0.5
+  trueEndingApplause:
+    clip: {fileID: 8300000, guid: 8371741c4de96c0479144f1a485f456c, type: 3}
+    volume: 0.7
   weakClapVolume: 0.4
   chase:
     clip: {fileID: 8300000, guid: 300ba97ddedee4945aff6b03b226b50b, type: 3}

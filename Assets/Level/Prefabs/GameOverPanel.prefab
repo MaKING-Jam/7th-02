@@ -361,9 +361,11 @@ MonoBehaviour:
   fadeAlpha: 1
   curtain: {fileID: 480238949504074871}
   curtainTime: 1
+  curtainClip: {fileID: 8300000, guid: 8ce4039769278c048a69855c1bf4cd13, type: 3}
   messageText: {fileID: 8773544828412067029}
   buttons: {fileID: 2878563163657492067}
   stepDelay: 0.5
+  restartCurtain: {fileID: 3145989871414346976, guid: 026739884452d694dac5ea2c4607ab8c, type: 3}
   titleScene: Title
 --- !u!1 &3991114218049656542
 GameObject:

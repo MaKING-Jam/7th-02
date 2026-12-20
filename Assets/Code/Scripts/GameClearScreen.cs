@@ -8,6 +8,7 @@ using CurtainCall.Clap;
 /// <summary>
 /// 스테이지 클리어 연출. Exit가 GameClear 프리팹을 만들고 Play를 부르면 시작.
 /// 막 내려옴 → 잠시 멈춤 → 다음 씬 → 막 올라가며 검은 화면에 제목 표시 → 제목이 사라지면 무대가 보이고 조작 시작.
+/// 게임오버의 재시작은 PlayFromClosed로 부름. 막이 이미 내려와 있으므로 내려오는 단계를 건너뜀.
 /// 막이 씬 전환을 덮어야 하므로 씬이 바뀌어도 남아 있다가, 연출이 끝나면 스스로 사라짐.
 /// 연출 중에는 시간을 멈춰 플레이어, 적, 벽이 움직이지 않게 함.
 /// </summary>
@@ -28,8 +29,16 @@ public class GameClearScreen : MonoBehaviour
     [SerializeField] private float titleHoldTime = 1.5f;    //제목이 보이는 시간(초)
 
     private string nextScene;
+    private bool startClosed;   // 막이 이미 화면을 덮은 상태에서 시작 (게임오버 재시작)
     private bool clicked;
     private bool frozen;
+
+    // 막이 이미 내려와 있을 때(게임오버 화면) 바로 씬을 바꾸고 막을 올림
+    public void PlayFromClosed(string sceneName)
+    {
+        startClosed = true;
+        Play(sceneName);
+    }
 
     public void Play(string nextSceneName)
     {
@@ -45,9 +54,16 @@ public class GameClearScreen : MonoBehaviour
 
     private IEnumerator PlaySequence()
     {
-        // 1. 막이 내려오고 버튼 표시
-        yield return MoveCurtain(1f, 0f, curtainDownTime);
-        yield return new WaitForSecondsRealtime(curtainHoldTime);
+        // 1. 막이 내려오고 버튼 표시 (이미 내려와 있으면 그대로 덮어 둠)
+        if (startClosed)
+        {
+            SetCurtain(0f);
+        }
+        else
+        {
+            yield return MoveCurtain(1f, 0f, curtainDownTime);
+            yield return new WaitForSecondsRealtime(curtainHoldTime);
+        }
 
         // 2. 막 뒤에서 다음 씬으로 바꿈
         yield return SceneManager.LoadSceneAsync(nextScene);

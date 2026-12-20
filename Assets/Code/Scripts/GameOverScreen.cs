@@ -13,11 +13,15 @@ public class GameOverScreen : MonoBehaviour
     [Header("막")]
     [SerializeField] private RectTransform curtain;        //내려오는 막
     [SerializeField] private float curtainTime = 1f;       //내려오는 시간(초)
+    [SerializeField] private AudioClip curtainClip;        //막이 내려올 때 소리 (막내림올림)
 
     [Header("문구와 버튼")]
     [SerializeField] private GameObject messageText;
     [SerializeField] private GameObject buttons;           //버튼 2개를 묶은 오브젝트
     [SerializeField] private float stepDelay = 0.5f;       //단계 사이 간격(초)
+
+    [Header("재시작 연출")]
+    [SerializeField] private GameClearScreen restartCurtain;   // GameClear 프리팹. 막이 올라가며 스테이지 이름을 보여줌. 비우면 바로 재시작
 
     [Header("씬")]
     [SerializeField] private string titleScene = "TitleScene";  // 타이틀 씬 이름(추후 수정)
@@ -44,6 +48,7 @@ public class GameOverScreen : MonoBehaviour
         SetFadeAlpha(fadeAlpha);
 
         // 2. 위에서 막이 내려옴
+        PlayCurtainSound();
         float startY = curtain.rect.height;
         for (float t = 0f; t < curtainTime; t += Time.deltaTime)
         {
@@ -68,13 +73,31 @@ public class GameOverScreen : MonoBehaviour
         // 이 스테이지에서 얻은 편지와 유령만 취소하고, 이전 스테이지 것은 유지
         if (GameManager.I != null) GameManager.I.RevertStageLetters();
 
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);   //현재 씬 다시 로드
+        string scene = SceneManager.GetActiveScene().name;
+        buttons.SetActive(false);   // 연출 중 버튼을 다시 누르지 않게
+
+        // 처음 들어올 때처럼 막이 올라가며 스테이지 이름을 보여준 뒤 시작
+        if (restartCurtain != null) Instantiate(restartCurtain).PlayFromClosed(scene);
+        else SceneManager.LoadScene(scene);   //현재 씬 다시 로드
     }
 
     // "타이틀 화면으로" 버튼
     public void GoToTitle()
     {
         SceneManager.LoadScene(titleScene);
+    }
+
+    // 효과음 볼륨은 설정 창의 효과음 음량을 따름
+    private void PlayCurtainSound()
+    {
+        if (curtainClip == null) return;
+        AudioSource source = GetComponent<AudioSource>();
+        if (source == null)
+        {
+            source = gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+        }
+        source.PlayOneShot(curtainClip, GameSettings.SfxVolume);
     }
 
     private void SetFadeAlpha(float alpha)

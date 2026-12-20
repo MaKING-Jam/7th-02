@@ -26,6 +26,17 @@ public class PrologueDirector : MonoBehaviour
     [SerializeField] private float blinkClosedTime = 0.5f;
     [SerializeField] private float delayBeforeBlink = 1.5f;
 
+    [Header("환호 화면 흔들림")]
+    [SerializeField] private float shakeAmount = 0.08f;   //위아래로 흔들리는 거리(유닛)
+    [SerializeField] private float shakeSpeed = 6f;       //1초에 흔들리는 횟수
+
+    [Header("시작 노래")]
+    [SerializeField] private Sprite songImage;            //노래가 나오는 동안 화면을 덮는 루시앙 노래 이미지
+    [SerializeField] private float songFadeInTime = 1.5f; //노래 시작과 함께 이미지가 검은 화면에서 나타나는 시간(초)
+    [SerializeField] private float songFadeTime = 2f;     //노래가 끝난 뒤 이미지가 사라지는 시간(초)
+
+    private SongCover songCover;
+
     [Header("다음 씬")]
     [SerializeField] private string nextScene = "Stage1";
 
@@ -38,11 +49,46 @@ public class PrologueDirector : MonoBehaviour
         Vector3 camPos = cam.transform.position;
         cam.transform.position = new Vector3(npc.position.x, npc.position.y, camPos.z);
 
+        if (songImage != null)
+        {
+            songCover = SongCover.Create(fadeImage.canvas.rootCanvas.transform, songImage);
+            SetFadeAlpha(1f); // 노래 이미지가 나타나기 전까지 프롤로그 장면을 가림
+        }
+
         StartCoroutine(PlayPrologue());
+    }
+
+    // 0. 노래가 끝날 때까지 노래 이미지만 보여 주고, 끝나면 천천히 걷어 냄. 노래하는 동안의 효과는 SongCover가 맡음
+    private IEnumerator PlaySong()
+    {
+        float songLength = AudioManager.PlayLucienSong();
+
+        // 검은 화면에서 노래 이미지가 나타남
+        SetFadeAlpha(1f);
+        for (float t = 0f; t < songFadeInTime; t += Time.deltaTime)
+        {
+            songCover.Alpha = t / songFadeInTime;
+            yield return null;
+        }
+        songCover.Alpha = 1f;
+        SetFadeAlpha(0f);
+
+        float rest = songLength - songFadeInTime;
+        if (rest > 0f) yield return new WaitForSeconds(rest);
+
+        for (float t = 0f; t < songFadeTime; t += Time.deltaTime)
+        {
+            songCover.Alpha = 1f - t / songFadeTime;
+            yield return null;
+        }
+        Destroy(songCover.gameObject);
+        songCover = null;
     }
 
     private IEnumerator PlayPrologue()
     {
+        if (songCover != null) yield return PlaySong();
+
         yield return new WaitForSeconds(startDelay);
 
         // 1. 대사 - 대사창이 마지막 줄 뒤에 꺼질 때까지 대기
@@ -68,6 +114,9 @@ public class PrologueDirector : MonoBehaviour
             calibrationDone = true;
         });
         yield return new WaitUntil(() => calibrationDone);
+        // 4. 루시앙 환호가 끝날 때까지 기다린 뒤 눈 깜빡임
+        float cheerLength = AudioManager.PlayLucienCheer();
+        if (cheerLength > 0f) yield return ShakeCamera(cheerLength);
         yield return new WaitForSeconds(delayBeforeBlink);
 
         for (int i = 0; i < blinkCount; i++)
@@ -80,6 +129,20 @@ public class PrologueDirector : MonoBehaviour
         yield return Fade(0f, 1f, finalCloseTime);
 
         SceneManager.LoadScene(nextScene);
+    }
+
+    // 환호를 강조하려고 카메라를 위아래로 살짝 흔듦. 끝으로 갈수록 약해지고 원래 자리로 돌아옴
+    private IEnumerator ShakeCamera(float time)
+    {
+        Vector3 origin = cam.transform.position;
+        for (float t = 0f; t < time; t += Time.deltaTime)
+        {
+            float strength = shakeAmount * (1f - t / time);
+            float offset = Mathf.Sin(t * shakeSpeed * Mathf.PI * 2f) * strength;
+            cam.transform.position = origin + new Vector3(0f, offset, 0f);
+            yield return null;
+        }
+        cam.transform.position = origin;
     }
 
     private IEnumerator Fade(float from, float to, float time)
