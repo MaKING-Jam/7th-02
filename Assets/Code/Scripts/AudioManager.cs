@@ -31,6 +31,8 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip bgm;
     [Tooltip("진엔딩의 마지막 막이 내려오는 소리 뒤에 한 번만 재생.")]
     [SerializeField] private AudioClip trueEndingBgm;
+    [Tooltip("진엔딩 노래만의 음량 비율. Bgm 오브젝트 Volume과 설정창 음량에 곱해짐.")]
+    [SerializeField, Range(0f, 1f)] private float trueEndingBgmVolume = 0.7f;
     [Tooltip("배경음악을 틀지 않을 씬 이름.")]
     [SerializeField] private string[] silentScenes = { "Prologue", "TrueEnding" };
 
@@ -46,6 +48,12 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private Sound door;
     [SerializeField] private Sound paper;
     [SerializeField] private Sound breath;
+    [Tooltip("프롤로그에서 박수 보정이 끝난 뒤 루시앙에게 보내는 환호.")]
+    [SerializeField] private Sound lucienCheer;
+    [Tooltip("프롤로그 맨 처음, 루시앙 노래 이미지와 함께 나오는 노래.")]
+    [SerializeField] private Sound lucienSong;
+    [Tooltip("진엔딩 노래가 시작될 때 함께 한 번 재생하는 박수갈채. 크기는 volume으로 조절.")]
+    [SerializeField] private Sound trueEndingApplause;
     [Tooltip("가장 약한 박수의 음량 비율. 셀수록 1에 가까워짐.")]
     [SerializeField, Range(0f, 1f)] private float weakClapVolume = 0.4f;
 
@@ -75,8 +83,23 @@ public class AudioManager : MonoBehaviour
     public static void PlayPaper() { if (instance != null) instance.PlaySfx(instance.paper); }
     /// <summary>노멀엔딩에서 극장 밖으로 나갈 때의 숨소리.</summary>
     public static void PlayBreath() { if (instance != null) instance.PlaySfx(instance.breath); }
-    /// <summary>진엔딩의 마지막 막이 내려올 때 호출. 한 번만 재생.</summary>
-    public static void PlayTrueEndingBgm() { if (instance != null) instance.PlayBgm(instance.trueEndingBgm, false); }
+    /// <summary>
+    /// 프롤로그에서 박수 보정이 끝난 뒤의 루시앙 환호. 재생 길이(초)를 돌려줌. 소리가 없으면 0.
+    /// 스피커 소리가 박수로 잡히지 않도록 나는 동안 마이크 박수 무시.
+    /// </summary>
+    public static float PlayLucienCheer() => instance != null ? instance.PlayLong(instance.lucienCheer) : 0f;
+    /// <summary>프롤로그 맨 처음의 루시앙 노래. 재생 길이(초)를 돌려줌. 소리가 없으면 0.</summary>
+    public static float PlayLucienSong() => instance != null ? instance.PlayLong(instance.lucienSong) : 0f;
+    /// <summary>
+    /// 진엔딩의 마지막 막이 내려올 때 호출. 한 번만 재생. 박수갈채도 함께 재생.
+    /// 스피커 박수가 마이크 박수로 잡히지 않도록 나는 동안 마이크 박수 무시.
+    /// </summary>
+    public static void PlayTrueEndingBgm()
+    {
+        if (instance == null) return;
+        instance.PlayTrueEndingSong();
+        instance.PlayLong(instance.trueEndingApplause);
+    }
     /// <summary>적이 움직이는 동안 계속 호출. 호출이 멈추면 소리도 서서히 사라짐. 적이 여럿이어도 소리는 하나.</summary>
     public static void KeepChase() { if (instance != null) instance.lastChaseTime = Time.time; }
 
@@ -121,6 +144,8 @@ public class AudioManager : MonoBehaviour
     {
         if (mode == LoadSceneMode.Additive) return; // 위에 겹쳐 여는 박수 보정 화면은 무시
         chaseStopped = false;
+        // 이전 씬의 적이 남긴 기록 지우기. 재시작 연출 중엔 시간이 멈춰 있어 이게 남으면 따라오는 소리가 계속 남
+        lastChaseTime = float.NegativeInfinity;
         UpdateBgm(scene.name);
     }
 
@@ -136,8 +161,19 @@ public class AudioManager : MonoBehaviour
         PlayBgm(bgm, true);
     }
 
+    // PlayOneShot은 AudioVolume이 정하는 재생기 음량에 비율을 곱할 수 있음.
+    // clip을 비워 두어야 다음 씬에서 UpdateBgm이 기본 배경음악으로 바꿔 줌 (PlayBgm의 Stop이 이 소리도 끔)
+    private void PlayTrueEndingSong()
+    {
+        if (trueEndingBgm == null) return;
+        bgmSource.Stop();
+        bgmSource.clip = null;
+        bgmSource.PlayOneShot(trueEndingBgm, trueEndingBgmVolume);
+    }
+
     private void PlayBgm(AudioClip clip, bool loop)
     {
+        bgmSource.Stop();
         bgmSource.clip = clip;
         bgmSource.loop = loop;
         bgmSource.Play();
@@ -197,6 +233,14 @@ public class AudioManager : MonoBehaviour
         if (hurt.clip == null) return;
         ClapInput.IgnoreMicFor(hurt.clip.length + hurtMicIgnoreExtra);
         PlaySfx(hurt);
+    }
+
+    private float PlayLong(Sound sound)
+    {
+        if (sound.clip == null) return 0f;
+        ClapInput.IgnoreMicFor(sound.clip.length + hurtMicIgnoreExtra);
+        PlaySfx(sound);
+        return sound.clip.length;
     }
 
     private void PlaySfx(Sound sound, float scale = 1f)

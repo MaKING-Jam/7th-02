@@ -11,6 +11,10 @@ public class DialogueUI : MonoBehaviour
     [TextArea] public string[] lines;      //대사 목록. "루시앙: 대사"처럼 쓰면 이름이 위에 따로 표시됨
     public float typingSpeed = 0.05f;      //한 글자가 나오는 간격(초)
 
+    [Header("대사 효과음 (글자가 나오는 동안 반복, 다 나오면 멈춤)")]
+    [SerializeField] private AudioClip typingSound;
+    [SerializeField, Range(0f, 1f)] private float typingVolume = 1f;
+
     [Header("말하는 사람 이름")]
     [SerializeField] private Color nameColor = new Color(1f, 0.82f, 0.35f);
     [SerializeField, Range(30, 100)] private int nameSize = 80;   //대사 글자 크기의 %
@@ -29,6 +33,7 @@ public class DialogueUI : MonoBehaviour
     private bool isTyping;
     private bool isClosing;
     private Coroutine typingCoroutine;
+    private AudioSource typingSource;
 
     private PlayerMovement lockedPlayer;
     private readonly List<KeyboardClapSource> lockedKeyboards = new List<KeyboardClapSource>();
@@ -53,6 +58,7 @@ public class DialogueUI : MonoBehaviour
 
     void OnDisable()
     {
+        StopTypingSound();
         UnlockInput();
     }
 
@@ -72,6 +78,7 @@ public class DialogueUI : MonoBehaviour
             StopCoroutine(typingCoroutine);
             dialogueText.maxVisibleCharacters = dialogueText.textInfo.characterCount;
             isTyping = false;
+            StopTypingSound();
         }
         else
         {
@@ -109,6 +116,7 @@ public class DialogueUI : MonoBehaviour
         dialogueText.ForceMeshUpdate();
         int total = dialogueText.textInfo.characterCount;
 
+        StartTypingSound();
         for (int i = Mathf.Min(instant + 1, total); i <= total; i++)
         {
             dialogueText.maxVisibleCharacters = i;
@@ -116,6 +124,7 @@ public class DialogueUI : MonoBehaviour
         }
 
         isTyping = false;
+        StopTypingSound();
     }
 
     // 화면 크기가 정해진 뒤의 대사창 높이를 쓰도록 매 프레임 맞춤
@@ -143,6 +152,28 @@ public class DialogueUI : MonoBehaviour
             dialogueText.verticalAlignment = defaultAlignment;
             dialogueText.margin = defaultMargin;
         }
+    }
+
+    // 줄마다 처음부터 반복 재생. 설정창 효과음 음량을 따름
+    void StartTypingSound()
+    {
+        if (typingSound == null) return;
+        if (typingSource == null)
+        {
+            typingSource = gameObject.AddComponent<AudioSource>();
+            typingSource.playOnAwake = false;
+            typingSource.loop = true;
+            typingSource.spatialBlend = 0f;
+        }
+        typingSource.Stop();
+        typingSource.clip = typingSound;
+        typingSource.volume = typingVolume * GameSettings.SfxVolume;
+        typingSource.Play();
+    }
+
+    void StopTypingSound()
+    {
+        if (typingSource != null) typingSource.Stop();
     }
 
     void LockInput()

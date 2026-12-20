@@ -176,6 +176,9 @@ namespace CurtainCall.Clap
             }
         }
 
+        // 마이크로 플레이할 때 조용한 곳을 권하는 안내 (프롤로그 대사에서 옮겨 옴)
+        const string QuietTip = "(마이크로 플레이할 경우 조용한 곳에서 플레이하는 것을 권장합니다.)";
+
         // ---------- 화면 ----------
 
         void ShowUnavailable(string reason)
@@ -197,7 +200,7 @@ namespace CurtainCall.Clap
         void ShowChoice()
         {
             page = Page.Choice;
-            SetTexts("저장된 마이크 설정이 있어요", "지난번과 같은 마이크예요. 그대로 쓸까요?", "");
+            SetTexts("저장된 마이크 설정이 있어요", "지난번과 같은 마이크예요. 그대로 쓸까요?\n" + QuietTip, "");
             SetButtons("그대로 하기 (Enter)", StartQuickCheck, "다시 맞추기", ShowIntro);
         }
 
@@ -232,7 +235,8 @@ namespace CurtainCall.Clap
             page = Page.Intro;
             SetTexts("마이크를 맞춥니다",
                      $"{options.noiseSeconds:0}초 동안 조용히 해 주세요.\n" +
-                     $"그다음 작게 박수 {options.softClaps}번, 크게 박수 {options.loudClaps}번을 칩니다.", "");
+                     $"그다음 작게 박수 {options.softClaps}번, 크게 박수 {options.loudClaps}번을 칩니다.\n" +
+                     QuietTip, "");
             SetButtons("시작 (Enter)", StartSession, null, null);
             meter?.Show(0f, 0f, 0f);
         }

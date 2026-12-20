@@ -166,6 +166,8 @@ MonoBehaviour:
   blinkClosedTime: 0.3
   delayBeforeBlink: 1
   nextScene: Stage1_Lobby
+  songImage: {fileID: 21300000, guid: c3a83ed6499610d4bb76ae3c892fa39c, type: 3}
+  songFadeTime: 2
 --- !u!4 &9860579
 Transform:
   m_ObjectHideFlags: 0
@@ -1508,7 +1510,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
       propertyPath: lines.Array.size
-      value: 3
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
       propertyPath: lines.Array.data[0]
@@ -1517,12 +1519,6 @@ PrefabInstance:
     - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
       propertyPath: lines.Array.data[1]
       value: "\uB8E8\uC2DC\uC559: \uC798 \uBD10\uC8FC\uC168\uC73C\uBA74 \uBC15\uC218 \uBD80\uD0C1\uB4DC\uB9BD\uB2C8\uB2E4!"
-      objectReference: {fileID: 0}
-    - target: {fileID: 3230740561206758395, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
-      propertyPath: lines.Array.data[2]
-      value: "(\uB9C8\uC774\uD06C\uB97C \uC0AC\uC6A9\uD558\uC5EC \uD50C\uB808\uC774\uD560
-        \uACBD\uC6B0, \n\uC870\uC6A9\uD55C \uACF3\uC5D0\uC11C \uD50C\uB808\uC774\uD558\uB294
-        \uAC83\uC744 \uAD8C\uC7A5\uD569\uB2C8\uB2E4.)"
       objectReference: {fileID: 0}
     - target: {fileID: 5416836748065268143, guid: c6b987f34e9bc5345a0502ec556c3172, type: 3}
       propertyPath: m_Name
