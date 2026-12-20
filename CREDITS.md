@@ -25,7 +25,7 @@
 
 ## 사운드 · 음악
 
-모든 효과음과 배경음악은 [Pixabay](https://pixabay.com/)에서 받았습니다. 라이선스는 [Pixabay Content License](https://pixabay.com/service/license-summary/)이며, 상업적 이용이 가능하고 출처 표기는 필수가 아닙니다.
+프롤로그 노래(루시앙노래프롤로그.mp3)를 뺀 모든 효과음과 배경음악은 [Pixabay](https://pixabay.com/)에서 받았습니다. 라이선스는 [Pixabay Content License](https://pixabay.com/service/license-summary/)이며, 상업적 이용이 가능하고 출처 표기는 필수가 아닙니다.
 
 **배경음악**
 
@@ -33,6 +33,12 @@
 |---|---|
 | 어두운배경음악.mp3 | 기본 배경음악 |
 | 진엔딩.mp3 | 진엔딩 배경음악 |
+
+**노래 (생성형 AI)**
+
+| 게임 내 파일 | 사용 위치 | 출처 |
+|---|---|---|
+| 루시앙노래프롤로그.mp3 | 프롤로그 루시앙의 노래 | [Suno](https://suno.com/) AI로 생성 |
 
 **효과음**
 
@@ -46,6 +52,9 @@
 | 막내림올림.mp3 | 스테이지 클리어 · 엔딩 막 연출 |
 | 종이소리.mp3 | 편지 획득 |
 | 경찰사이렌.mp3 | 진엔딩 연출 |
+| 박수갈채.mp3 | 진엔딩 박수갈채 |
+| 루시앙환호.mp3 | 루시앙 환호 |
+| 대사효과음.mp3 | 대사 창 글자 출력 |
 | 숨소리노말엔딩_증폭.wav | 숨소리 (원본 숨소리노말엔딩.mp3의 볼륨을 키운 편집본) |
 
 ## 생성형 AI 사용
@@ -54,6 +63,7 @@
 |---|---|
 | 코드 | Claude (Anthropic), ChatGPT (OpenAI) |
 | 아트 | Gemini (Google), Claude (Anthropic), ChatGPT (OpenAI) |
+| 음악 | Suno (프롤로그 노래 1곡) |
 
 AI는 개발 과정에서만 사용했고, 게임 실행 중에는 사용하지 않습니다. 자세한 내용은 [AI_DISCLOSURE.md](AI_DISCLOSURE.md)를 참고하세요.
 

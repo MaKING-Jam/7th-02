@@ -12,6 +12,7 @@
 |---|---|---|
 | 코드 | Claude (Anthropic), ChatGPT (OpenAI) | 코드 작성 보조, 스테이지 맵 배치, 오류 분석과 테스트 보조 |
 | 아트 | Claude (Anthropic), ChatGPT (OpenAI), Gemini (Google) | 이미지 생성과 제작 보조, 벽·바닥 타일 크기 맞춤과 가공 |
+| 음악 | Suno | 프롤로그에서 루시앙이 부르는 노래(루시앙노래프롤로그.mp3) 생성. 나머지 효과음과 배경음악은 Pixabay 음원 사용 |
 
 ## 2. 제작 과정과 팀원 기여
 
