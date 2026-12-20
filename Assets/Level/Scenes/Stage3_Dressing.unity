@@ -15134,6 +15134,13 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5926459412444780701, guid: 2cfb5a79eb6731b4f977ad2c56e764d3, type: 3}
+      propertyPath: body
+      value: "\u201C\uB4DC\uB514\uC5B4 \uC8FC\uC5F0\uC774 \uB410\uC5B4! \uB2E4\uC74C
+        \uC8FC\uAC00 \uCCAB \uACF5\uC5F0\uC774\uC57C. \n\uB8E8\uC2DC\uC559\uC774
+        \uCD95\uD558\uD55C\uB2E4\uBA70 \uAF43\uC744 \uBCF4\uB0B4 \uC92C\uC5B4. \n\uC774\uB807\uAC8C
+        \uB2E4\uC815\uD55C \uC0AC\uB78C\uC778 \uC904 \uBAB0\uB790\uB124.\u201D"
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
