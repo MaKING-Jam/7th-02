@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 네모난 길을 따라 계속 도는 벽. 무엇에 부딪혀도 방향을 바꾸지 않음.
-/// 플레이어는 밀어내고, 플레이어가 벽 사이에 끼면 갇히지 않도록 그 위를 지나감.
+/// 네모난 길을 따라 계속 도는 벽. 다른 벽에 부딪혀도 방향을 바꾸지 않음.
+/// 플레이어는 밀어내고, 플레이어가 벽 사이에 끼면 통과하지 않고 반대로 돎.
 /// 처음 위치는 Transform의 Position(왼쪽 아래 모서리). 플레이하면 길 위의 가장 가까운 곳에서 출발.
 /// </summary>
 [ExecuteAlways]
@@ -17,8 +17,9 @@ public class LoopingWall : MovingWallBase
     [Tooltip("켜면 시계방향, 끄면 반시계방향.")]
     [SerializeField] bool clockwise;
 
-    readonly List<Collider2D> passing = new List<Collider2D>(); // 지금 위를 지나가고 있는 것들
+    readonly List<Rigidbody2D> pushed = new List<Rigidbody2D>(); // 이번에 밀어낼 것들
     float travelled;
+    bool movingClockwise; // 지금 도는 방향
 
     Vector2 Half => (Vector2)size * 0.5f;
     float Width => Mathf.Max(0f, pathMax.x - pathMin.x);
@@ -28,6 +29,7 @@ public class LoopingWall : MovingWallBase
     void Start()
     {
         if (!Application.isPlaying) return;
+        movingClockwise = clockwise;
         travelled = NearestOnPath((Vector2)transform.position + Half);
         body.position = PointAt(travelled) - Half;
     }
@@ -35,11 +37,15 @@ public class LoopingWall : MovingWallBase
     protected override void Move(float step)
     {
         if (Length <= 0f) return;
-        StopPassing();
 
-        travelled = Mathf.Repeat(travelled + (clockwise ? -step : step), Length);
-        Vector2 next = PointAt(travelled) - Half;
-        PassOverTrapped((next - body.position).normalized, step);
+        float nextTravelled = Mathf.Repeat(travelled + (movingClockwise ? -step : step), Length);
+        Vector2 next = PointAt(nextTravelled) - Half;
+        if (WouldCrush((next - body.position).normalized, step))
+        {
+            movingClockwise = !movingClockwise; // 이번에는 멈추고 다음부터 반대로 돎
+            return;
+        }
+        travelled = nextTravelled;
         body.MovePosition(next);
     }
 
@@ -70,35 +76,21 @@ public class LoopingWall : MovingWallBase
         return best;
     }
 
-    // 앞의 플레이어가 더 밀려날 곳이 없으면 충돌을 잠깐 끄고 지나감
-    void PassOverTrapped(Vector2 direction, float step)
+    // 앞의 플레이어가 더 밀려날 곳이 없는지 확인
+    bool WouldCrush(Vector2 direction, float step)
     {
+        // IsTrapped가 hits를 덮어쓰므로 먼저 옮겨 담음
         int count = Cast(box.bounds, direction, step);
-        var pushed = new List<Collider2D>();
+        pushed.Clear();
         for (int i = 0; i < count; i++)
-            if (hits[i].rigidbody != null && hits[i].rigidbody.bodyType == RigidbodyType2D.Dynamic)
-                pushed.Add(hits[i].collider);
+        {
+            var other = hits[i].rigidbody;
+            if (other != null && other.bodyType == RigidbodyType2D.Dynamic) pushed.Add(other);
+        }
 
         foreach (var other in pushed)
-        {
-            if (passing.Contains(other) || !IsTrapped(other.attachedRigidbody, direction, step)) continue;
-            Physics2D.IgnoreCollision(box, other, true);
-            passing.Add(other);
-        }
-    }
-
-    // 완전히 지나간 뒤에 다시 부딪히게 함
-    void StopPassing()
-    {
-        for (int i = passing.Count - 1; i >= 0; i--)
-        {
-            if (passing[i] != null)
-            {
-                if (box.bounds.Intersects(passing[i].bounds)) continue;
-                Physics2D.IgnoreCollision(box, passing[i], false);
-            }
-            passing.RemoveAt(i);
-        }
+            if (IsTrapped(other, direction, step)) return true;
+        return false;
     }
 
 #if UNITY_EDITOR
